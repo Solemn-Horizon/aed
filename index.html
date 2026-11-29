@@ -980,6 +980,103 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
   .sheet::after{display:none}
 }
 /*==PORTAL-UI-END==*/
+/*==PORTAL-CAM==*/
+/* ============================================================
+   PORTAL CAM —— 场景之间的运镜（推进 / 拉回 / 抵达合焦）
+   ============================================================ */
+
+/* 场景本体：默认原点居中；被点卡片的位置由 JS 写 --ox/--oy 覆盖 */
+#scenes > .scene{transform-origin:var(--ox,50%) var(--oy,50%);will-change:transform,opacity}
+
+/* —— 推入：镜头飞进被点的卡片 ——
+   分段缓动：起步就要有速度，不能像 ease-in 那样前 200ms 几乎不动。 */
+@keyframes camOutDolly{
+  0%  {opacity:1;transform:scale(1);
+       animation-timing-function:cubic-bezier(.42,0,.72,.5)}
+  55% {opacity:.78;transform:scale(1.30);
+       animation-timing-function:cubic-bezier(.5,0,.92,.4)}
+  100%{opacity:0;transform:scale(1.92)}
+}
+/* —— 抵达：从稍微"过近"的位置回落并合焦 ——
+   关键：前 22% 保持透明。先让"推入"被看见，新页才浮现 —— 不然就成了叠化。 */
+@keyframes camInDolly{
+  0%  {opacity:0;transform:scale(1.13) translate3d(0,1.5%,0);
+       animation-timing-function:linear}
+  22% {opacity:0;transform:scale(1.088) translate3d(0,1.15%,0);
+       animation-timing-function:cubic-bezier(.16,1,.3,1)}
+  46% {opacity:1;transform:scale(1.036) translate3d(0,.5%,0)}
+  100%{opacity:1;transform:scale(1) translate3d(0,0,0)}
+}
+/* —— 返回：镜头从面板里退出来 —— */
+@keyframes camOutPull{
+  0%  {opacity:1;transform:scale(1);
+       animation-timing-function:cubic-bezier(.4,0,.7,.5)}
+  100%{opacity:0;transform:scale(.82) translate3d(0,2.2%,0)}
+}
+@keyframes camInPull{
+  0%  {opacity:0;transform:scale(1.18) translate3d(0,-1.6%,0);
+       animation-timing-function:linear}
+  22% {opacity:0;transform:scale(1.125) translate3d(0,-1.1%,0);
+       animation-timing-function:cubic-bezier(.16,1,.3,1)}
+  46% {opacity:1;transform:scale(1.05)  translate3d(0,-.5%,0)}
+  100%{opacity:1;transform:scale(1) translate3d(0,0,0)}
+}
+/* 面板晚半拍上浮：镜头到位后内容才"落定"，这是苹果转场的层次感 */
+@keyframes camSurface{
+  0%  {opacity:0;transform:translate3d(0,26px,0) scale(.988)}
+  100%{opacity:1;transform:translate3d(0,0,0)   scale(1)}
+}
+
+body[data-cam="dolly"] #scenes > .scene.on{
+  animation:camInDolly .96s cubic-bezier(.16,1,.3,1) both;
+}
+body[data-cam="dolly"] #scenes > .scene.leaving{
+  animation:camOutDolly .74s cubic-bezier(.55,0,.9,.25) both;
+}
+body[data-cam="pull"] #scenes > .scene.on{
+  animation:camInPull 1.02s cubic-bezier(.16,1,.3,1) both;
+}
+body[data-cam="pull"] #scenes > .scene.leaving{
+  animation:camOutPull .70s cubic-bezier(.55,0,.9,.25) both;
+}
+body[data-cam] #scenes > .scene.on .sheet,
+body[data-cam] #scenes > .scene.on .home{
+  animation:camSurface .88s cubic-bezier(.16,1,.3,1) .07s both;
+}
+
+/* 切镜光晕：从被点位置散开，撞在镜头前的一次"呼吸" */
+#camFlash{
+  position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 58% 52% at var(--fx,50%) var(--fy,45%),
+    rgba(214,224,255,.34) 0%,rgba(255,120,170,.13) 42%,rgba(0,0,0,0) 72%);
+  mix-blend-mode:screen;
+}
+/* 闪光用独立 class 驱动：同一 data-cam 连续两次也能重放，且不需要强制重排 */
+body.cam-flash #camFlash{animation:camFlash .86s cubic-bezier(.16,1,.3,1) both}
+@keyframes camFlash{0%{opacity:0}26%{opacity:.9}100%{opacity:0}}
+
+/* 背景视差：前景推进时背景反向微缩放。
+   用独立的 data-bgmove（转场结束后摘掉）——背景自己过渡回 1:1，
+   不会像绑在 data-cam 上那样永久停在放大档。 */
+#bg{transition:transform 1.15s cubic-bezier(.16,1,.3,1),opacity 1.2s var(--ease);
+  will-change:transform}
+body[data-bgmove="dolly"] #bg{transform:scale(1.045)}
+body[data-bgmove="pull"]  #bg{transform:scale(.975)}
+/* 环境光球同步轻微位移，玻璃上的折射也跟着变 */
+#liquidAmbient{transition:transform 1.2s cubic-bezier(.16,1,.3,1)}
+body[data-bgmove="dolly"] #liquidAmbient{transform:scale(1.06)}
+body[data-bgmove="pull"]  #liquidAmbient{transform:scale(.97)}
+
+/* 无障碍：整套运镜在减动效下关闭，退回原来的淡入 */
+@media (prefers-reduced-motion:reduce){
+  body[data-cam] #scenes > .scene.on,
+  body[data-cam] #scenes > .scene.leaving,
+  body[data-cam] #scenes > .scene.on .sheet,
+  body[data-cam] #scenes > .scene.on .home{animation:none!important}
+  #camFlash{display:none!important}
+  #bg,#liquidAmbient{transition:none!important;transform:none!important}
+}
+/*==PORTAL-CAM-END==*/
 </style>
 </head>
 <body>
@@ -1016,6 +1113,7 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 </div>
 
 <!-- ===== 场景 ===== -->
+<div id="camFlash" aria-hidden="true"></div>
 <div id="scenes">
 
   <!-- 主界面 -->
@@ -1560,5 +1658,71 @@ document.addEventListener('keydown',function(e){
 })();
 </script>
 <!--==PORTAL-MAPLBL-END==-->
+<!--==PORTAL-CAM-JS==--><script>
+/* PORTAL CAM —— 运镜由点击直接驱动，不去包 setScene。
+   原因：setScene 在门户脚本的作用域里，不保证挂在 window 上（实测拿到 undefined）。
+   做法：捕获阶段（比门户自己的冒泡监听更早）就把 data-cam 与锚点写好，
+        等 setScene 加上 .leaving/.on 时，动画自然用运镜版关键帧。 */
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.__camDiag = {reduce:reduce, hooked:false, last:null};
+
+  if(reduce) return;
+
+  var flashTimer=null, bgTimer=null;
+
+  var FLY  = '.card, [data-deck]';                       /* 进入：镜头推进 */
+  var BACK = '.back, [data-back], #globalBack, #mapReset, #demoExit';  /* 返回：镜头拉回 */
+
+  function center(el){
+    var r=el.getBoundingClientRect();
+    if(!r.width && !r.height) return null;
+    return { x:(r.left+r.width/2)/innerWidth*100,
+             y:(r.top+r.height/2)/innerHeight*100 };
+  }
+
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    var back = t.closest(BACK);
+    var fly  = t.closest(FLY);
+    var el = back || fly;
+    if(!el) return;
+
+    var kind = back ? 'pull' : 'dolly';
+    var pt = center(el) || {x:50,y:50};
+
+    /* 离开页的缩放原点放在被点元素中心 —— 这才是"推入这张卡"的关键 */
+    var fromEl = document.querySelector('#scenes > .scene.on');
+    if(fromEl){
+      fromEl.style.setProperty('--ox', pt.x.toFixed(2)+'%');
+      fromEl.style.setProperty('--oy', pt.y.toFixed(2)+'%');
+    }
+    var fl=document.getElementById('camFlash');
+    if(fl){
+      fl.style.setProperty('--fx', pt.x.toFixed(2)+'%');
+      fl.style.setProperty('--fy', pt.y.toFixed(2)+'%');
+    }
+
+    /* 不要在点击里强制重排（offsetWidth）——那会让动画晚约 250ms 才起步。
+       场景动画绑在 data-cam 上，每次切换的 .on/.leaving 是不同元素，
+       新元素加类自然会重放；只是"闪光"需要独立的 class 才能连续重放。 */
+    document.body.setAttribute('data-cam', kind);
+    document.body.setAttribute('data-bgmove', kind);
+    document.body.classList.remove('cam-flash');
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ document.body.classList.add('cam-flash'); });
+    });
+
+    clearTimeout(flashTimer); clearTimeout(bgTimer);
+    flashTimer=setTimeout(function(){ document.body.classList.remove('cam-flash'); },920);
+    bgTimer   =setTimeout(function(){ document.body.removeAttribute('data-bgmove'); },1250);
+
+    window.__camDiag.hooked = true;
+    window.__camDiag.last = {kind:kind, x:+pt.x.toFixed(1), y:+pt.y.toFixed(1)};
+  }, true);
+})();
+</script>
+<!--==PORTAL-CAM-JS-END==-->
 </body>
 </html>
