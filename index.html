@@ -854,15 +854,14 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
    这一步比继续加厚玻璃更有效 —— 苹果的材质能看起来干净，
    一半功劳在它背后的画面本来就是被压下去的。 */
 #glassLight i:nth-child(1){
-  /* 柔边改用两层线性渐变实现（横 + 纵），不再靠 48px 模糊。
-     124vw 宽的元素做高斯模糊，成本极高；渐变边缘效果等价。 */
-  width:100vw;height:58vh;min-height:420px;left:0;top:32vh;
-  border-radius:0;opacity:1;
-  background:
-    linear-gradient(90deg,rgba(5,6,10,0) 0%,rgba(5,6,10,.58) 12%,
-      rgba(5,6,10,.58) 88%,rgba(5,6,10,0) 100%),
-    linear-gradient(180deg,rgba(5,6,10,0) 0%,rgba(5,6,10,.42) 30%,
-      rgba(5,6,10,.42) 70%,rgba(5,6,10,0) 100%);
+  /* 暗场：铺满整个视口的一层柔和压暗，而不是一块矩形色板。
+     之前用"横向 + 纵向两条线性渐变"叠加：横向那条在上下边缘仍有 .58 的实色，
+     于是卡片四周出现了一圈方形暗边（反馈里的"黑色长方形"）。
+     改成单层径向渐变、边缘归零、覆盖整屏 —— 元素边界永远落在视口之外。 */
+  left:0;top:0;width:100vw;height:100vh;border-radius:0;opacity:1;
+  background:radial-gradient(ellipse 66% 46% at 50% 63%,
+    rgba(5,6,10,.80) 0%,rgba(5,6,10,.74) 40%,rgba(5,6,10,.34) 68%,
+    rgba(5,6,10,.12) 84%,rgba(5,6,10,0) 100%);
 }
 /* ② 主光：一片很宽的冷白，压在暗场之上 */
 #glassLight i:nth-child(2){
@@ -1001,64 +1000,58 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
    ============================================================ */
 
 /* 场景本体：默认原点居中；被点卡片的位置由 JS 写 --ox/--oy 覆盖 */
-#scenes > .scene{transform-origin:var(--ox,50%) var(--oy,50%)}\n/* will-change 只在转场期间挂上：常驻 5 个全屏层会白占显存，反而拖慢栅格化 */\nbody[data-cam] #scenes > .scene{will-change:transform,opacity}
+#scenes > .scene{transform-origin:var(--ox,50%) var(--oy,50%)}
+/* will-change 只在转场期间挂上：常驻 5 个全屏层会白占显存，反而拖慢栅格化 */
+body[data-cam] #scenes > .scene{will-change:transform,opacity}
 
-/* —— 推入：镜头飞进被点的卡片 ——
-   分段缓动：起步就要有速度，不能像 ease-in 那样前 200ms 几乎不动。
-   0.98s：比 v1 的 0.74s 长 1/3 —— 越长越要靠缓动收尾，否则末尾会"砸"下去。 */
-@keyframes camOutDolly{
-  0%  {opacity:1;transform:scale(1);
-       animation-timing-function:cubic-bezier(.45,0,.55,.9)}
-  55% {opacity:.82;transform:scale(1.26);
-       animation-timing-function:cubic-bezier(.5,0,.9,.35)}
-  100%{opacity:0;transform:scale(1.62)}
+/* —— 离开页：只淡出 ——
+   不再整体缩放：整屏缩放要按新比例重画整层，是掉帧的主要来源。 */
+@keyframes camFadeOut{
+  0%  {opacity:1}
+  100%{opacity:0}
 }
-/* —— 抵达：从稍微"过近"的位置回落并合焦 ——
-   前 24% 保持透明，先让"推入"被看见；
-   回落段用 cubic-bezier(.22,1,.36,1)（easeOutQuint）—— 长尾巴，收得极稳。 */
-@keyframes camInDolly{
-  0%  {opacity:0;transform:scale(1.14) translate3d(0,1.5%,0);
-       animation-timing-function:linear}
-  24% {opacity:0;transform:scale(1.100) translate3d(0,1.2%,0);
-       animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  52% {opacity:1;transform:scale(1.042) translate3d(0,.55%,0)}
+/* —— 目标页：极小幅度回落（1.045 → 1），栅格化代价可忽略 —— */
+@keyframes camSettleIn{
+  0%  {opacity:0;transform:scale(1.045) translate3d(0,.8%,0)}
+  58% {opacity:0}
+  78% {opacity:1}
   100%{opacity:1;transform:scale(1) translate3d(0,0,0)}
 }
-/* —— 返回：镜头从面板里退出来 —— */
-@keyframes camOutPull{
-  0%  {opacity:1;transform:scale(1);
-       animation-timing-function:cubic-bezier(.45,0,.6,.9)}
-  100%{opacity:0;transform:scale(.84) translate3d(0,2.2%,0)}
+
+/* 被点卡片的克隆体：从原位置放大到铺满视口 —— 真正"钻进这张卡" */
+.cam-clone{
+  position:fixed;z-index:9;margin:0;pointer-events:none;
+  transform-origin:50% 50%;border-radius:24px;
+  /* 卡片本身带入场动画（translateY + scale），动画优先级高于内联 transform，
+     克隆体必须先把动画关掉，否则放大指令会被入场动画吃掉。 */
+  animation:none!important;
+  transition:transform .55s cubic-bezier(.22,1,.26,1),
+             opacity .30s ease-in,
+             border-radius .55s cubic-bezier(.22,1,.26,1);
+  will-change:transform,opacity;
 }
-@keyframes camInPull{
-  0%  {opacity:0;transform:scale(1.18) translate3d(0,-1.6%,0);
-       animation-timing-function:linear}
-  24% {opacity:0;transform:scale(1.135) translate3d(0,-1.15%,0);
-       animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  52% {opacity:1;transform:scale(1.052) translate3d(0,-.45%,0)}
-  100%{opacity:1;transform:scale(1) translate3d(0,0,0)}
-}
-/* 面板晚半拍上浮：镜头到位后内容才"落定"，这是苹果转场的层次感 */
-@keyframes camSurface{
-  0%  {opacity:0;transform:translate3d(0,26px,0) scale(.988)}
-  100%{opacity:1;transform:translate3d(0,0,0)   scale(1)}
-}
+/* 首帧先关掉过渡，避免和"插入 DOM"同一帧被合并成无动画 */
+.cam-clone.cam-clone-init{transition:none}
 
 body[data-cam="dolly"] #scenes > .scene.on{
-  animation:camInDolly 1.30s cubic-bezier(.16,1,.3,1) both;
+  animation:camSettleIn 1.05s linear both;
 }
 body[data-cam="dolly"] #scenes > .scene.leaving{
-  animation:camOutDolly .98s cubic-bezier(.55,0,.9,.25) both;
+  animation:camFadeOut .45s ease-out both;
 }
 body[data-cam="pull"] #scenes > .scene.on{
-  animation:camInPull 1.30s cubic-bezier(.16,1,.3,1) both;
+  animation:camSettleIn 1.05s linear both;
 }
 body[data-cam="pull"] #scenes > .scene.leaving{
-  animation:camOutPull .92s cubic-bezier(.55,0,.9,.25) both;
+  animation:camFadeOut .42s ease-out both;
 }
 body[data-cam] #scenes > .scene.on .sheet,
 body[data-cam] #scenes > .scene.on .home{
-  animation:camSurface 1.10s cubic-bezier(.16,1,.3,1) .10s both;
+  animation:camSurface .80s cubic-bezier(.16,1,.3,1) .12s both;
+}
+@keyframes camSurface{
+  0%  {opacity:0;transform:translate3d(0,22px,0) scale(.99)}
+  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
 
 /* ------------------------------------------------------------
@@ -1746,6 +1739,37 @@ document.addEventListener('keydown',function(e){
     /* 不要在点击里强制重排（offsetWidth）——那会让动画晚约 250ms 才起步。
        场景动画绑在 data-cam 上，每次切换的 .on/.leaving 是不同元素，
        新元素加类自然会重放；只是"闪光"需要独立的 class 才能连续重放。 */
+    /* 只放大被点的这张卡：clone 一份固定到原位置，再对它做 transform。
+       用双 rAF 代替 offsetWidth 强制重排（那个在重页面上要 200ms+）。 */
+    if (fly && !back) {
+      try {
+        var r = el.getBoundingClientRect();
+        if (r.width > 40 && r.height > 40) {
+          var clone = el.cloneNode(true);
+          clone.className = (el.className || '') + ' cam-clone cam-clone-init';
+          clone.setAttribute('aria-hidden', 'true');
+          clone.style.left = r.left + 'px';
+          clone.style.top = r.top + 'px';
+          clone.style.width = r.width + 'px';
+          clone.style.height = r.height + 'px';
+          document.body.appendChild(clone);
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){
+              clone.classList.remove('cam-clone-init');
+              var s = Math.max(window.innerWidth / r.width, window.innerHeight / r.height);
+              var dx = window.innerWidth / 2 - (r.left + r.width / 2);
+              var dy = window.innerHeight / 2 - (r.top + r.height / 2);
+              clone.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) +
+                'px) scale(' + s.toFixed(4) + ')';
+              clone.style.borderRadius = '0px';
+              setTimeout(function(){ clone.style.opacity = '0'; }, 560);
+              setTimeout(function(){ if (clone.parentNode) clone.parentNode.removeChild(clone); }, 980);
+            });
+          });
+        }
+      } catch (err) {}
+    }
+
     document.body.setAttribute('data-cam', kind);
     document.body.setAttribute('data-bgmove', kind);
     document.body.classList.remove('cam-flash');
