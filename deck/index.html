@@ -3591,6 +3591,508 @@ html,body{
 @media (prefers-reduced-motion:reduce){
   .slide.active h1.hero,.slide.active .bignum{filter:none!important}
 }
+
+/*==LG-CSS==*/
+/* ============================================================
+   LIQUID GLASS v2 — 苹果液态玻璃组件系统（灵动版）
+   ------------------------------------------------------------
+   融合四套语汇：
+     Liquid Glass   流动 / 虹彩色散 / 高光随动 / 形变回弹
+     Spatial UI     景深 / 悬浮高度 / 背板模糊 40–60px
+     Glassmorphism  1px 高光描边 + 顶部镜面 + 底部折射带
+     Apple 组件     导航条 / 分段控制 / 开关 / 浮层 / 工具条
+                    / 胶囊按钮 / 标签 / 通知横幅 / 步骤条
+
+   性能约定：只动 backdrop-filter / transform / opacity / 自定义属性；
+             所有动画在 prefers-reduced-motion 下关闭；
+             不支持 backdrop-filter 或系统降低透明度时退化为实色。
+   ============================================================ */
+
+/* 注册自定义属性：让 CSS 自己能"插值"角度与百分比，
+   渐变才能连续转动而不是跳格（这是液态玻璃虹彩的关键） */
+@property --lg-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@property --lg-sweep{syntax:'<percentage>';inherits:false;initial-value:-45%}
+@property --lg-hue{syntax:'<number>';inherits:false;initial-value:0}
+
+:root{
+  /* 玻璃本体：不是"一片灰"，而是带方向的光密度梯度 */
+  --lg-glass:linear-gradient(148deg,
+    rgba(255,255,255,.185) 0%,
+    rgba(255,255,255,.075) 34%,
+    rgba(255,255,255,.115) 58%,
+    rgba(255,255,255,.045) 100%);
+  --lg-blur:30px;
+  --lg-sat:190%;
+  --lg-bright:1.06;
+  --lg-radius:24px;
+  --lg-radius-sm:16px;
+  --lg-ease:cubic-bezier(.16,1,.30,1);
+  --lg-spring:cubic-bezier(.34,1.56,.64,1);
+  --lg-edge:rgba(255,255,255,.30);
+  --lg-edge-hi:rgba(255,255,255,.62);
+  --lg-shadow:0 18px 48px -16px rgba(0,0,0,.62),0 3px 10px rgba(0,0,0,.28);
+  --lg-shadow-float:0 34px 90px -22px rgba(0,0,0,.72),0 6px 18px rgba(0,0,0,.32);
+  /* 虹彩：粉 → 紫 → 青 → 蓝，四段极淡 */
+  --lg-iri:conic-gradient(from var(--lg-ang),
+    rgba(255,92,138,.50),rgba(160,107,255,.42),rgba(95,224,210,.38),
+    rgba(120,150,255,.46),rgba(255,92,138,.50));
+  --lg-ink:#F5F5F7;
+  --lg-ink-sub:rgba(240,242,248,.72);
+}
+
+/* ---------- 1. 玻璃基底 ---------- */
+.lg-surface{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:var(--lg-glass);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  border:1px solid var(--lg-edge);
+  border-radius:var(--lg-radius);
+  box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge-hi);
+  color:var(--lg-ink);
+  transition:transform .5s var(--lg-ease),box-shadow .5s var(--lg-ease),
+             border-color .4s var(--lg-ease),border-radius .6s var(--lg-ease);
+}
+
+/* 顶部镜面 + 底部折射带 + 指针光晕（多层背景，单一伪元素） */
+.lg-surface::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;
+  background:
+    /* 指针跟随的柔光 */
+    radial-gradient(340px circle at var(--mx,50%) var(--my,0%),
+      rgba(255,255,255,.17) 0%,rgba(255,255,255,.06) 34%,transparent 66%),
+    /* 顶部镜面：模拟光源在上方 */
+    linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 12%,transparent 30%),
+    /* 底部折射：光穿过玻璃后在底缘聚集 */
+    linear-gradient(0deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.02) 14%,transparent 26%);
+  mix-blend-mode:screen;
+  transition:opacity .5s var(--lg-ease);
+}
+
+/* 虹彩描边：conic 渐变 + 遮罩只剩 1px 边框，角度持续转动 */
+.lg-surface::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:var(--lg-iri);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.55;
+  animation:lgIris 18s linear infinite;
+}
+/* 内容必须浮在两层伪元素之上 */
+.lg-surface > *{position:relative;z-index:1}
+
+@keyframes lgIris{to{--lg-ang:360deg}}
+
+/* ---------- 2. 可交互玻璃卡 ---------- */
+.lg-card{
+  -webkit-tap-highlight-color:transparent;
+  will-change:transform;
+}
+.lg-card:hover{
+  transform:translateY(-6px) scale(1.014);
+  box-shadow:var(--lg-shadow-float),inset 0 1px 0 var(--lg-edge-hi);
+  border-color:var(--lg-edge-hi);
+  border-radius:calc(var(--lg-radius) + 3px);
+}
+.lg-card:active{
+  transform:translateY(-2px) scale(.994);
+  transition-duration:.14s;
+}
+.lg-card:focus-visible{
+  outline:2px solid #FF5C8A;outline-offset:5px;
+}
+/* 悬停时虹彩更亮、转得更快 —— "被触碰后活过来" */
+.lg-card:hover::after{opacity:.95;animation-duration:5s}
+.lg-card:hover::before{opacity:1}
+
+/* 悬停掠过的高光（Apple 的 specular sweep） */
+.lg-card > .lg-sheen{
+  position:absolute;inset:-40% -60%;z-index:2;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%);
+  transform:translateX(-70%) rotate(8deg);opacity:0;
+  transition:opacity .25s linear;
+}
+.lg-card:hover > .lg-sheen{
+  opacity:1;
+  animation:lgSheen 1.05s var(--lg-ease) forwards;
+}
+@keyframes lgSheen{
+  from{transform:translateX(-70%) rotate(8deg)}
+  to{transform:translateX(70%) rotate(8deg)}
+}
+
+/* ---------- 3. 菜单卡徽标（玻璃上的图标底） ---------- */
+.lg-glyph{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px -6px rgba(0,0,0,.5);
+  margin-bottom:14px;
+}
+
+/* ---------- 4. 分段控制器 ---------- */
+.lg-seg{
+  display:inline-flex;gap:2px;padding:4px;position:relative;
+  background:rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);
+  backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid var(--lg-edge);border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 26px -12px rgba(0,0,0,.6);
+}
+.lg-seg button,.lg-seg .seg{
+  appearance:none;border:0;background:transparent;color:var(--lg-ink-sub);
+  font:inherit;font-size:13px;letter-spacing:.02em;
+  padding:9px 20px;border-radius:999px;cursor:pointer;
+  transition:background .32s var(--lg-ease),color .32s var(--lg-ease),
+             box-shadow .32s var(--lg-ease),transform .18s var(--lg-ease);
+}
+.lg-seg button:hover,.lg-seg .seg:hover{color:#fff}
+.lg-seg button:active,.lg-seg .seg:active{transform:scale(.96)}
+.lg-seg button[aria-selected="true"],.lg-seg button.on,
+.lg-seg .seg[aria-selected="true"],.lg-seg .seg.on{
+  background:linear-gradient(180deg,#ffffff,#e9ecf4);
+  color:#1D1D1F;font-weight:600;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 3px 12px rgba(0,0,0,.28);
+}
+.lg-seg button:focus-visible,.lg-seg .seg:focus-visible{
+  outline:2px solid #FF5C8A;outline-offset:2px;
+}
+
+/* ---------- 5. 开关 ---------- */
+.lg-toggle{
+  appearance:none;width:52px;height:32px;border-radius:999px;
+  background:rgba(120,120,128,.44);border:1px solid var(--lg-edge);
+  position:relative;cursor:pointer;flex:0 0 auto;
+  transition:background .34s var(--lg-ease);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.lg-toggle::after{
+  content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.32);
+  transition:transform .42s var(--lg-spring);
+}
+.lg-toggle[aria-checked="true"]{background:#34C759}
+.lg-toggle[aria-checked="true"]::after{transform:translateX(20px)}
+.lg-toggle:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+
+/* ---------- 6. 胶囊标签 / 状态徽标 ---------- */
+.lg-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 15px;border-radius:999px;
+  font-size:12px;letter-spacing:.04em;color:var(--lg-ink-sub);
+  background:rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(18px) saturate(165%);
+  backdrop-filter:blur(18px) saturate(165%);
+  border:1px solid var(--lg-edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34);
+  transition:background .3s var(--lg-ease),color .3s var(--lg-ease),transform .2s var(--lg-ease);
+}
+.lg-pill:hover{background:rgba(255,255,255,.17);color:#fff}
+.lg-pill:active{transform:scale(.97)}
+.lg-pill:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+
+/* 状态徽标：三态（正常 / 提醒 / 异常），不靠纯颜色区分——都带文字 */
+.lg-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;
+  letter-spacing:.03em;border:1px solid transparent;
+}
+.lg-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.lg-badge.ok{color:#3DDC84;background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.34)}
+.lg-badge.warn{color:#FFCF5C;background:rgba(255,207,92,.12);border-color:rgba(255,207,92,.34)}
+.lg-badge.danger{color:#FF7A9C;background:rgba(255,122,156,.14);border-color:rgba(255,122,156,.38)}
+
+/* ---------- 7. 玻璃浮层（弹层 / 选择面板） ---------- */
+.lg-sheet{
+  background:linear-gradient(158deg,rgba(30,30,40,.72),rgba(16,16,24,.80));
+  -webkit-backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
+  backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:30px;
+  box-shadow:0 48px 120px -32px rgba(0,0,0,.86),0 8px 26px rgba(0,0,0,.42),
+             inset 0 1px 0 rgba(255,255,255,.34);
+  position:relative;isolation:isolate;
+}
+.lg-sheet::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:var(--lg-iri);opacity:.42;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:lgIris 26s linear infinite;
+}
+.lg-sheet > *{position:relative;z-index:1}
+
+/* ---------- 8. 顶部导航条（Apple 悬浮 nav） ---------- */
+.lg-nav{
+  display:flex;align-items:center;gap:14px;
+  padding:10px 12px 10px 18px;border-radius:999px;
+  background:rgba(18,18,26,.55);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  backdrop-filter:blur(34px) saturate(180%);
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 16px 44px -18px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.34);
+  color:var(--lg-ink);
+}
+.lg-nav .title{font-size:13px;font-weight:600;letter-spacing:.02em}
+.lg-nav .sub{font-size:11px;color:var(--lg-ink-sub);letter-spacing:.06em}
+
+/* ---------- 9. 底部工具条（控制 dock） ---------- */
+.lg-toolbar{
+  display:inline-flex;align-items:center;gap:6px;padding:7px;
+  border-radius:999px;
+  background:rgba(20,20,28,.52);
+  -webkit-backdrop-filter:blur(30px) saturate(175%);
+  backdrop-filter:blur(30px) saturate(175%);
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 18px 46px -18px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.30);
+}
+.lg-toolbar .lg-btn{border-radius:999px}
+
+/* ---------- 10. 玻璃按钮 ---------- */
+.lg-btn{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font:inherit;font-size:13px;font-weight:500;letter-spacing:.01em;
+  padding:9px 18px;border-radius:999px;cursor:pointer;
+  color:var(--lg-ink);background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30);
+  transition:background .28s var(--lg-ease),transform .2s var(--lg-ease),
+             border-color .28s var(--lg-ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.lg-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.34)}
+.lg-btn:active{transform:scale(.965)}
+.lg-btn:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+.lg-btn.primary{
+  background:linear-gradient(180deg,#FF7BA3,#FF4D7E);color:#fff;border-color:rgba(255,255,255,.3);
+  box-shadow:0 8px 22px -8px rgba(255,77,126,.72),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.lg-btn.primary:hover{background:linear-gradient(180deg,#FF8CB0,#FF5C8A)}
+
+/* ---------- 11. 步骤条 / 进度 ---------- */
+.lg-steps{display:flex;align-items:center;gap:6px}
+.lg-steps i{
+  display:block;width:18px;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.24);transition:background .3s var(--lg-ease),width .3s var(--lg-ease);
+}
+.lg-steps i.on{background:rgba(255,255,255,.92);width:26px}
+
+/* ---------- 12. Bento 网格 ---------- */
+.lg-bento{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(140px,auto)}
+.lg-bento .span2{grid-column:span 2}
+.lg-bento .row2{grid-row:span 2}
+@media(max-width:900px){.lg-bento{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- 13. 浅色底上的玻璃（II 幕 / 白色编辑页） ---------- */
+.lg-light{
+  background:linear-gradient(148deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.70) 46%,rgba(255,255,255,.82) 100%);
+  border-color:rgba(255,255,255,.95);
+  box-shadow:0 20px 50px -20px rgba(22,24,40,.30),0 2px 8px rgba(22,24,40,.10),
+             inset 0 1px 0 #fff;
+  color:#111114;
+}
+.lg-light::before{
+  background:
+    radial-gradient(340px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.85),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.9),transparent 30%);
+  mix-blend-mode:normal;
+}
+.lg-light::after{opacity:.30}
+
+/* ---------- 14. 无障碍与降级 ---------- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lg-surface,.lg-card,.lg-sheet,.lg-nav,.lg-toolbar{
+    background:rgba(30,30,40,.96)!important;
+  }
+  .lg-light{background:rgba(255,255,255,.98)!important;color:#111114!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  .lg-surface,.lg-card,.lg-sheet,.lg-nav,.lg-toolbar,
+  .lg-seg,.lg-pill,.lg-btn,.lg-toggle{
+    background:rgba(30,30,40,.97)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .lg-light{background:rgba(255,255,255,.99)!important;color:#111114!important}
+  .lg-surface::after,.lg-sheet::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .lg-surface::after,.lg-sheet::after{animation:none}
+  .lg-card,.lg-card:hover,.lg-card:active{transform:none!important;transition:none}
+  .lg-card > .lg-sheen{display:none}
+  .lg-toggle::after{transition:none}
+  .lg-btn,.lg-pill,.lg-seg button{transition:none}
+}
+/*==LG-CSS-END==*/
+/*==LIGHTACT==*/
+/* ============================================================
+   LIGHT ACT 修正 —— II 幕（P4–P13）浅色画布上的排版
+   ------------------------------------------------------------
+   病因：FINAL LAYER 把所有标题统一做成"白色金属渐变 + 透明填充"，
+        但 II 幕底色是 #F2F2F5（亮舞台），白字直接消失（实测 1:1）。
+   做法：只在 II 幕作用域内，把"直接排在浅色画布上的字"改成石墨深墨；
+        压在照片/深色素材上的字仍然保持白色（.photo-body 一组反向覆盖）。
+   ============================================================ */
+body[data-form="form-card"] .slide.active h1,
+body[data-form="form-card"] .slide.active h2,
+body[data-form="form-card"] .slide.active h2.grad,
+body[data-form="form-card"] .slide.active h3,
+body[data-form="form-card"] .slide.active .hero{
+  background:linear-gradient(176deg,#0E0E13 0%,#22222C 62%,#3E3E4C 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  color:#12121A!important;
+  filter:none!important;
+}
+/* 大数字：石墨金属，而不是银白 */
+body[data-form="form-card"] .slide.active .bignum,
+body[data-form="form-card"] .slide.active .numwrap{
+  background:linear-gradient(176deg,#0C0C12 0%,#2B2B38 52%,#585868 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:none!important;
+}
+/* 眉标 / 说明 / 章节词 */
+body[data-form="form-card"] .slide.active .kicker{
+  color:rgba(18,18,28,.62)!important;-webkit-text-fill-color:currentColor!important;
+}
+body[data-form="form-card"] .slide.active .sub,
+body[data-form="form-card"] .slide.active .sub.dim,
+body[data-form="form-card"] .slide.active p.sub,
+body[data-form="form-card"] .slide.active p.sub.dim,
+body[data-form="form-card"] .slide.active p.sub.solid{
+  color:rgba(18,18,28,.78)!important;-webkit-text-fill-color:currentColor!important;
+}
+body[data-form="form-card"] .slide.active .word,
+body[data-form="form-card"] .slide.active .cn,
+body[data-form="form-card"] .slide.active .initial.carrier,
+body[data-form="form-card"] .slide.active .carrier{
+  -webkit-text-fill-color:currentColor!important;
+}
+body[data-form="form-card"] .slide.active .word{color:#12121A!important}
+body[data-form="form-card"] .slide.active .cn{color:#12121A!important}
+body[data-form="form-card"] .slide.active .initial.carrier,
+body[data-form="form-card"] .slide.active .carrier{
+  color:rgba(18,18,28,.12)!important;
+}
+/* 行列表 / 条形图数值 / 环形图 */
+body[data-form="form-card"] .slide.active .row > .txt,
+body[data-form="form-card"] .slide.active .row > .txt > .sub,
+body[data-form="form-card"] .slide.active .brow .val,
+body[data-form="form-card"] .slide.active .unit{
+  color:#12121A!important;-webkit-text-fill-color:currentColor!important;
+}
+/* 环形图例外：它的圆心是一块深色内盘（.donut::after），白字才对 */
+body[data-form="form-card"] .slide.active .donut .dv{
+  background:linear-gradient(180deg,#ffffff,#c9cede)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  color:transparent!important;
+}
+body[data-form="form-card"] .slide.active .donut .dk{
+  color:#9A9AA2!important;-webkit-text-fill-color:currentColor!important;
+}
+body[data-form="form-card"] .slide.active .brow.hot .val{color:#D2366B!important}
+/* 白卡里的说明文字 */
+body[data-form="form-card"] .slide.active .case p.sub,
+body[data-form="form-card"] .slide.active .case p.sub > b,
+body[data-form="form-card"] .slide.active .case b.solid{
+  color:rgba(18,18,28,.80)!important;-webkit-text-fill-color:currentColor!important;
+}
+/* 图注 */
+body[data-form="form-card"] .slide.active figcaption{
+  color:rgba(18,18,28,.58)!important;-webkit-text-fill-color:currentColor!important;
+}
+/* —— 反向：压在照片/深色素材上的字，必须仍是白色 —— */
+body[data-form="form-card"] .slide.active .photo-body .k,
+body[data-form="form-card"] .slide.active .photo-body .v,
+body[data-form="form-card"] .slide.active .photo-body .d,
+body[data-form="form-card"] .slide.active .photo-body .sub,
+body[data-form="form-card"] .slide.active .acard-photo .k,
+body[data-form="form-card"] .slide.active .acard-photo .v,
+body[data-form="form-card"] .slide.active .acard-photo .d,
+body[data-form="form-card"] .slide.active .on-media .k,
+body[data-form="form-card"] .slide.active .on-media .d,
+body[data-form="form-card"] .slide.active figure.on-media figcaption{
+  color:#FFFFFF!important;-webkit-text-fill-color:currentColor!important;
+  text-shadow:0 1px 12px rgba(0,0,0,.55);
+}
+body[data-form="form-card"] .slide.active .photo-body .d,
+body[data-form="form-card"] .slide.active .acard-photo .d{
+  color:rgba(255,255,255,.80)!important;
+}
+/* 底部章节条 / 页码：浅色画布上要深 */
+body[data-form="form-card"] #chapterTag,
+body[data-form="form-card"] #pager,
+body[data-form="form-card"] #speakerName{
+  color:rgba(18,18,28,.55)!important;
+}
+body[data-form="form-card"] #pager .dot{background:rgba(18,18,28,.22)}
+body[data-form="form-card"] #pager .dot.on{background:#12121A}
+/* II 幕的心电底纹：浅底上要压暗但别消失（它是"生命力"的线索） */
+body[data-form="form-card"] .ecg-ribbon{opacity:.58!important;filter:invert(1) hue-rotate(160deg) saturate(1.4)}
+/*==LIGHTACT-END==*/
+/*==DECK-UI==*/
+/* ============================================================
+   DECK UI —— 苹果式浮动控制条（指针静止 2.4s 后淡出）
+   ============================================================ */
+#deckDock{
+  position:fixed;right:clamp(16px,2.2vw,34px);bottom:clamp(16px,2.4vh,30px);
+  z-index:40;display:inline-flex;align-items:center;gap:4px;padding:6px;
+  border-radius:999px;
+  background:rgba(20,20,28,.52);
+  -webkit-backdrop-filter:blur(30px) saturate(175%);
+  backdrop-filter:blur(30px) saturate(175%);
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 18px 46px -18px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.30);
+  transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1);
+  opacity:0;transform:translateY(10px);pointer-events:none;
+}
+#deckDock.show{opacity:1;transform:none;pointer-events:auto}
+body[data-form="form-card"] #deckDock{
+  background:rgba(255,255,255,.72);border-color:rgba(22,24,40,.10);
+  box-shadow:0 16px 40px -18px rgba(22,24,40,.34),inset 0 1px 0 #fff;
+}
+#deckDock button{
+  appearance:none;border:0;background:transparent;color:#F5F5F7;
+  width:38px;height:38px;border-radius:999px;cursor:pointer;
+  display:grid;place-items:center;font-size:15px;line-height:1;
+  transition:background .22s ease,transform .18s ease;
+}
+#deckDock button:hover{background:rgba(255,255,255,.16)}
+#deckDock button:active{transform:scale(.9)}
+#deckDock button:focus-visible{outline:2px solid #FF5C8A;outline-offset:2px}
+body[data-form="form-card"] #deckDock button{color:#12121A}
+body[data-form="form-card"] #deckDock button:hover{background:rgba(18,18,28,.08)}
+#deckDock .dn{
+  font-size:11px;letter-spacing:.10em;color:rgba(245,245,247,.62);
+  padding:0 10px 0 6px;font-variant-numeric:tabular-nums;min-width:62px;text-align:center;
+}
+body[data-form="form-card"] #deckDock .dn{color:rgba(18,18,28,.56)}
+#deckDock .sep{width:1px;height:18px;background:rgba(255,255,255,.16);margin:0 2px}
+body[data-form="form-card"] #deckDock .sep{background:rgba(18,18,28,.10)}
+@media (prefers-reduced-motion:reduce){
+  #deckDock{transition:opacity .2s}
+}
+/* 迷你趋势线：原来的 dasharray 描边动画会留下"一段断线 + 一截孤零零的短线"，
+   在静止截图上就是一个视觉瑕疵。改成连续描线，不参与动画。 */
+.spark polyline{
+  stroke-dasharray:none!important;
+  stroke-dashoffset:0!important;
+  transition:none!important;
+  stroke-width:2!important;
+  opacity:.9;
+}
+.spark{height:24px!important;margin-top:10px!important;opacity:.95}
+/*==DECK-UI-END==*/
 </style>
 </head>
 <body>
@@ -5874,8 +6376,18 @@ if (stageEl) {
     var embedded=(function(){try{return window.self!==window.top;}catch(e){return true;}})();
 
     var TEXT='AED Study Group';
-    var COLORS=['#F6E9FF','#C08BFF','#9B6BFF','#E45AD6',
-                '#FF4D92','#FF6B6B','#FFC24D','#7FE3E0','#FF3D8B'];
+    /* 苹果式克制：不用彩虹逐字上色，改成"一种金属银 + 一个暖色强调词"。
+       AED / Group 走冷银白，Study 走暖粉 —— 视线自然先落在主语，再落在动作上。 */
+    var TONE_COOL='linear-gradient(135deg,#FFFFFF 0%,#F1F4FB 36%,#C6CDDD 74%,#98A0B4 100%)';
+    var TONE_WARM='linear-gradient(135deg,#FFFFFF 0%,#FFDCE8 32%,#FF93B8 70%,#D8578C 100%)';
+    var TONE_COOL_INK='#E9EDF7', TONE_WARM_INK='#FFA9C7';
+    /* Study 占第 4–8 个字符（"AED Study Group"，0 起算） */
+    function toneOf(k){
+      var warm=(k>=4 && k<=8);
+      return {g:(warm?TONE_WARM:TONE_COOL), ink:(warm?TONE_WARM_INK:TONE_COOL_INK)};
+    }
+    /* 碎片只用三色，别做成彩色纸屑 */
+    var COLORS=['#FFFFFF','#FF8FB6','#A06BFF'];
     var chars=TEXT.split('');
     var STEP=0.09, DRAW0=0.80, RISE0=1.05;
 
@@ -5887,13 +6399,12 @@ if (stageEl) {
         el.className='ch';
         el.textContent=c===' '?'\u00A0':c;
         if(row===solid||row===reflect){
-          var col=COLORS[k%COLORS.length];
-          el.style.backgroundImage='linear-gradient(135deg,#ffffff 0%,'+col+
-            ' 42%,'+col+' 78%,rgba(0,0,0,.28) 100%)';
+          var tone=toneOf(k);
+          el.style.backgroundImage=tone.g;
           el.style.webkitBackgroundClip='text';
           el.style.backgroundClip='text';
           el.style.webkitTextFillColor='transparent';
-          el.style.color=col;
+          el.style.color=tone.ink;
         }
         el.style.setProperty('--d-draw',(DRAW0+k*STEP).toFixed(2)+'s');
         el.style.setProperty('--d-rise',(RISE0+k*STEP).toFixed(2)+'s');
@@ -5999,5 +6510,75 @@ if (stageEl) {
   show(fromHash());
 })();
 </script>
+
+<script>
+/* Liquid Glass：光晕跟随指针（合成器友好，只写 CSS 变量） */
+(function(){
+  document.addEventListener('pointermove',function(e){
+    var el=e.target && e.target.closest ? e.target.closest('.lg-spot') : null;
+    if(!el) return;
+    var r=el.getBoundingClientRect();
+    el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+    el.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
+  },{passive:true});
+})();
+</script>
+<!--==DECK-UI-HTML==--><div id="deckDock" role="group" aria-label="翻页控制">
+  <button type="button" id="dockPrev" aria-label="上一页">‹</button>
+  <span class="dn" id="dockNum">01 / 27</span>
+  <button type="button" id="dockNext" aria-label="下一页">›</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" id="dockFull" aria-label="全屏">⤢</button>
+</div>
+<!--==DECK-UI-HTML-END==-->
+<!--==DECK-UI-JS==--><script>
+/* DECK UI：控制条跟随指针出现，静止 2.4s 淡出（苹果播放器逻辑） */
+(function(){
+  var dock=document.getElementById('deckDock');
+  if(!dock) return;
+  var t=null, mounted=false;
+  function paint(){
+    var sl=document.querySelector('#stage > section.slide.active');
+    var n=1, tot=document.querySelectorAll('#stage > section.slide').length||27;
+    if(sl){ var all=[].slice.call(document.querySelectorAll('#stage > section.slide'));
+      n=all.indexOf(sl)+1; }
+    var el=document.getElementById('dockNum');
+    if(el) el.textContent=String(n).padStart(2,'0')+' / '+String(tot).padStart(2,'0');
+  }
+  function show(){
+    dock.classList.add('show'); paint();
+    clearTimeout(t); t=setTimeout(hide,2400);
+  }
+  function hide(){ dock.classList.remove('show'); }
+  window.__deckDockPaint=paint;
+  document.addEventListener('pointermove',show,{passive:true});
+  document.addEventListener('pointerdown',show,{passive:true});
+  document.addEventListener('keydown',function(){show();},true);
+  function go(d){
+    var all=[].slice.call(document.querySelectorAll('#stage > section.slide'));
+    var sl=document.querySelector('#stage > section.slide.active');
+    var i=sl?all.indexOf(sl):0; var n=Math.min(all.length,Math.max(1,i+d+1));
+    if(typeof window.show==='function') window.show(n);
+    else location.hash='#'+n;
+    setTimeout(paint,120); show();
+  }
+  document.getElementById('dockPrev').addEventListener('click',function(){go(-1);});
+  document.getElementById('dockNext').addEventListener('click',function(){go(1);});
+  document.getElementById('dockFull').addEventListener('click',function(){
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+  // 页码同步：show() 被调用时刷新
+  var _show=window.show;
+  if(typeof _show==='function'){
+    window.show=function(){ var r=_show.apply(this,arguments); paint(); return r; };
+  }
+  setInterval(function(){
+    if(dock.classList.contains('show')) paint();
+  },900);
+  paint();
+})();
+</script>
+<!--==DECK-UI-JS-END==-->
 </body>
 </html>
