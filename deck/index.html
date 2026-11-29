@@ -3511,6 +3511,86 @@ html[data-quality="mid"] .aurora i{animation-duration:30s}
   #pager .dot,.hud .dot,.live .dot,
   .slide.active .bignum,.slide.active .grad,.slide.active .hl{animation:none !important}
 }
+
+/* ============================================================
+   FINAL LAYER — 全局视觉收口（最高优先级，最后注入）
+   目的：推翻前面 5900 行里互相覆盖的暗色/小字规则，
+   建立苹果发布会级别的「暖黑 + 环境光 + 超大金属标题 + 明确层级」。
+   ============================================================ */
+:root{
+  --bk-0:#08080d; --bk-1:#101018; --bk-2:#171724;
+  --glow-warm:rgba(255,92,138,.13);
+  --glow-cool:rgba(120,150,255,.10);
+  --metal-hi:#ffffff; --metal-lo:#a9b0c4;
+}
+/* 暖黑底 + 两层环境光：不是死黑，是"有空气的黑" */
+html,body{
+  background:var(--bk-0)!important;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 76% 22%,var(--glow-warm) 0%,transparent 62%),
+    radial-gradient(ellipse 60% 46% at 16% 82%,var(--glow-cool) 0%,transparent 66%),
+    linear-gradient(180deg,#0a0a12 0%,#07070d 55%,#050509 100%)!important;
+}
+#stage::after{
+  opacity:calc(.20 + var(--lit-breathe,0))!important;
+  background:radial-gradient(ellipse 40% 34% at 50% 40%,
+    rgba(200,214,255,.40) 0%,rgba(150,170,240,.12) 45%,transparent 72%)!important;
+}
+/* .aurora 三束光更明显但不抢 */
+.aurora i{opacity:.34!important;filter:blur(60px)!important}
+
+/* 标题：超大、金属、带极淡发光，一屏只有一个焦点 */
+.slide.active h1.hero,.slide.active .hero{
+  font-size:clamp(64px,10.4vw,180px)!important;
+  line-height:1.0!important;
+  letter-spacing:-.035em!important;
+  font-weight:700!important;
+  background:linear-gradient(176deg,#ffffff 0%,#f2f4fa 30%,#cfd5e4 62%,#9aa3b8 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:drop-shadow(0 8px 46px rgba(190,205,255,.20));
+}
+.slide.active h2,.slide.active h2.grad{
+  font-size:clamp(38px,5.2vw,80px)!important;
+  line-height:1.08!important;letter-spacing:-.022em!important;
+  font-weight:700!important;
+  background:linear-gradient(176deg,#ffffff 0%,#eef0f5 42%,#b9c0d0 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+}
+/* 章节小标：拉大、提亮，是"苹果发布会的小标签" */
+.slide.active .kicker{
+  font-size:clamp(14px,1.35vw,19px)!important;
+  letter-spacing:.16em!important;
+  text-transform:uppercase!important;
+  color:rgba(214,220,240,.72)!important;
+  font-weight:600!important;
+}
+/* 说明文字：提亮到可读，行距松 */
+.slide.active .sub{
+  font-size:clamp(15px,1.45vw,22px)!important;
+  color:rgba(220,224,238,.80)!important;
+  line-height:1.62!important;
+}
+/* 大数字：苹果发布会那种占据半屏的数字 */
+.slide.active .bignum,.slide.active .numwrap{
+  font-size:clamp(72px,11vw,168px)!important;
+  line-height:.92!important;letter-spacing:-.05em!important;
+  background:linear-gradient(176deg,#ffffff 0%,#e6e9f2 40%,#aeb6c9 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:drop-shadow(0 6px 34px rgba(180,200,255,.18));
+}
+/* 强调色：只在 hot 数字上出现，控制面积 */
+.slide.active .brow.hot .val,.slide.active .accent{color:#FF6B96!important}
+
+/* 底部章节条更清晰 */
+#chapterTag,#pager,#speakerName{color:rgba(220,224,240,.78)!important}
+
+/* 减弱动效：保留视觉，去掉发光动画 */
+@media (prefers-reduced-motion:reduce){
+  .slide.active h1.hero,.slide.active .bignum{filter:none!important}
+}
 </style>
 </head>
 <body>
@@ -3646,6 +3726,10 @@ html[data-quality="mid"] .aurora i{animation-duration:30s}
       <div class="row" data-anim="4"><span class="idx">02</span><span class="txt grad">谁来管？</span></div>
       <div class="row" data-anim="5"><span class="idx">03</span><span class="txt grad">有人会用吗？</span></div>
     </div>
+    <p class="sub soft" data-anim="6" style="margin-top:6vh;max-width:60ch">
+      这三个问题不是拍脑袋想出来的 —— 它们来自 9 月 25 日京华城的实地走访、
+      9 月 26 日蒋王街道红十字会的访谈，以及三周里收回的 133 份问卷。
+    </p>
   </section>
 
   <!-- ====== 04 章节 D · DATA ====== -->
@@ -3655,6 +3739,9 @@ html[data-quality="mid"] .aurora i{animation-duration:30s}
       <span class="initial">D</span>
       <p class="word">DATA</p>
       <p class="cn">数据 · 三周线上问卷，133 份回收</p>
+      <p class="sub dim" style="margin-top:1.4vh;font-size:clamp(12px,1.05vw,16px);max-width:34ch">
+        覆盖 10 个省份 · 10 道核心题目 · 截至 2026.10.04
+      </p>
       <div class="bar-line"></div>
     </div>
     <div class="right">
@@ -4070,6 +4157,11 @@ html[data-quality="mid"] .aurora i{animation-duration:30s}
       <span class="initial">G</span>
       <p class="word">GAP</p>
       <p class="cn">落差 · 设备、认知与法律之间</p>
+      <div class="rows" style="margin-top:3vh">
+        <div class="row" style="opacity:.9"><span class="idx">01</span><span class="txt">有设备 ≠ 找得到（27.82% 不知道在哪）</span></div>
+        <div class="row" style="opacity:.9"><span class="idx">02</span><span class="txt">培训过 ≠ 敢上手（74.43% 担心担责）</span></div>
+        <div class="row" style="opacity:.9"><span class="idx">03</span><span class="txt">有法律 ≠ 人人知（民法典 184 条少人知晓）</span></div>
+      </div>
       <div class="bar-line"></div>
     </div>
   </section>
@@ -5846,7 +5938,7 @@ if (stageEl) {
     function endIntro(){
       if(finished) return; finished=true;
       /* 运镜衔接：片头推近 → P1 从同方向归位；兜底定时器保证绝不遮挡 */
-      if(stage && !reduce && !embedded){
+      if(stage && !reduce){
         intro.classList.add('intro-exit');
         stage.classList.add('stage-arrive');
         intro.addEventListener('animationend',function(e){
@@ -5869,7 +5961,10 @@ if (stageEl) {
       }
     },true);
 
-    if(reduce||embedded){
+    /* 嵌入 iframe 时也要播片头：新片头自动播放 + 3.9s 无条件兜底，
+       不需要用户点击引导，所以不存在"嵌入黑屏"的旧问题。
+       之前这里写 embedded→endIntro() 导致从主界面进演示时片头被跳过，是 Bug。 */
+    if(reduce){
       endIntro();
       return;
     }
