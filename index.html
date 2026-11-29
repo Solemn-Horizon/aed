@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050509">
 <title>研急救之策 · AED 安全保障项目</title>
 <style>
 /* ==================================================================
@@ -1095,6 +1096,33 @@ body[data-bgmove="pull"]  #liquidAmbient{transform:scale(.97)}
   #bg,#liquidAmbient{transition:none!important;transform:none!important}
 }
 /*==PORTAL-CAM-END==*/
+/*==CRAFT==*/
+/* —— 入口卡现在是 <a>：补回按钮时代的外观，链接语义不能丢样式 —— */
+a.card { display: block; text-decoration: none; color: inherit; text-align: left; }
+a.card:focus-visible { outline: 2px solid rgba(150,190,255,.85); outline-offset: 3px; }
+
+/* —— 按压反馈：按下即响应，不等松开（Apple：反馈发生在 pointer-down） —— */
+.card:active,
+[data-deck]:active,
+#globalBack:active, #back:active,
+.lg-btn:active, .lg-seg button:active {
+  transform: translateY(-4px) scale(.985) !important;
+  transition-duration: 90ms !important;
+}
+
+/* —— 交互：触控不做双击缩放，桌面端不出现橡皮筋回弹 —— */
+button, a, [role="button"], input, select { touch-action: manipulation; }
+@media (pointer: fine) { html { overscroll-behavior: none; } }
+
+/* —— 数字：等宽数字，小数点与位值对齐（Vercel 规范里的 tabular-nums） —— */
+.num, .k, .tc, .pager, .stat, .figure, .big, .n, time, .mono { font-variant-numeric: tabular-nums; }
+
+/* —— 对比度偏好：用户要求更高对比时，把描边做实、弱化字提亮 —— */
+@media (prefers-contrast: more) {
+  .card, .lg-surface, .player, .sheet { border-color: rgba(255,255,255,.42) !important; }
+  .sub, .dim, .cap, .lbl { color: rgba(255,255,255,.86) !important; }
+}
+/*==CRAFT-END==*/
 </style>
 </head>
 <body>
@@ -1142,22 +1170,22 @@ body[data-bgmove="pull"]  #liquidAmbient{transform:scale(.97)}
       <h1>四分钟里，<br><span class="g">能做的事</span></h1>
       <p class="sub">从一次问卷到一座城市的急救地图。选择一个入口，走进我们这三个月的调研。</p>
       <div class="menu" id="menu">
-        <button class="card lg-card lg-spot lg-surface" data-go="group"><span class="num">01 / GROUP</span>
+        <a class="card lg-card lg-spot lg-surface" href="#group" data-go="group"><span class="num">01 / GROUP</span>
           <div class="ico">◈</div><h2>小组背景</h2>
           <p>我们是谁、为什么做这件事、三个月里走了哪些路。</p>
-          <div class="go">进入 <i></i></div></button>
-        <button class="card lg-card lg-spot lg-surface" data-go="demo"><span class="num">02 / DECK</span>
+          <div class="go">进入 <i></i></div></a>
+        <a class="card lg-card lg-spot lg-surface" href="#demo" data-go="demo"><span class="num">02 / DECK</span>
           <div class="ico">▷</div><h2>演示</h2>
           <p>27 页一镜到底的完整汇报，含全部数据与结论。</p>
-          <div class="go">播放 <i></i></div></button>
-        <button class="card lg-card lg-spot lg-surface" data-go="aed"><span class="num">03 / CONTEXT</span>
+          <div class="go">播放 <i></i></div></a>
+        <a class="card lg-card lg-spot lg-surface" href="#aed" data-go="aed"><span class="num">03 / CONTEXT</span>
           <div class="ico">✚</div><h2>AED 背景介绍</h2>
           <p>什么是 AED、黄金四分钟、以及它在中国的位置。</p>
-          <div class="go">了解 <i></i></div></button>
-        <button class="card lg-card lg-spot lg-surface" data-go="map"><span class="num">04 / FIELDWORK</span>
+          <div class="go">了解 <i></i></div></a>
+        <a class="card lg-card lg-spot lg-surface" href="#map" data-go="map"><span class="num">04 / FIELDWORK</span>
           <div class="ico">◎</div><h2>已调研地区</h2>
           <p>镜头推进中国地图，标记我们真正走过的地方。</p>
-          <div class="go">查看 <i></i></div></button>
+          <div class="go">查看 <i></i></div></a>
       </div>
     </div>
   </section>
@@ -1720,6 +1748,14 @@ document.addEventListener('keydown',function(e){
     var fly  = t.closest(FLY);
     var el = back || fly;
     if(!el) return;
+
+    /* 入口卡现在是 <a href="#group">：普通左键走 SPA（阻止默认的 hash 跳转，
+       免得再触发一次 route），带修饰键或中键则完全交给浏览器——
+       这样 Cmd+点击、右键"在新标签页打开"都是原生行为。 */
+    if (!back && e.button === 0 &&
+        !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+      e.preventDefault();
+    }
 
     var kind = back ? 'pull' : 'dolly';
     var pt = center(el) || {x:50,y:50};
