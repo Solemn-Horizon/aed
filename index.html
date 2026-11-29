@@ -556,23 +556,23 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 @property --lg-hue{syntax:'<number>';inherits:false;initial-value:0}
 
 :root{
-  /* 玻璃本体：不是"一片灰"，而是带方向的光密度梯度 */
-  --lg-glass:linear-gradient(148deg,
-    rgba(255,255,255,.185) 0%,
-    rgba(255,255,255,.075) 34%,
-    rgba(255,255,255,.115) 58%,
-    rgba(255,255,255,.045) 100%);
-  --lg-blur:30px;
-  --lg-sat:190%;
-  --lg-bright:1.06;
+  /* 玻璃本体：极淡的透光层 —— 关键是"透"，不是"填"。
+     以前 18.5% 白已经接近不透明，卡片变成灰塑料。 */
+  --lg-glass:linear-gradient(158deg,
+    rgba(255,255,255,.085) 0%,
+    rgba(255,255,255,.026) 48%,
+    rgba(255,255,255,.058) 100%);
+  --lg-blur:28px;
+  --lg-sat:205%;
+  --lg-bright:1.26;
   --lg-radius:24px;
   --lg-radius-sm:16px;
   --lg-ease:cubic-bezier(.16,1,.30,1);
   --lg-spring:cubic-bezier(.34,1.56,.64,1);
-  --lg-edge:rgba(255,255,255,.30);
-  --lg-edge-hi:rgba(255,255,255,.62);
-  --lg-shadow:0 18px 48px -16px rgba(0,0,0,.62),0 3px 10px rgba(0,0,0,.28);
-  --lg-shadow-float:0 34px 90px -22px rgba(0,0,0,.72),0 6px 18px rgba(0,0,0,.32);
+  --lg-edge:rgba(255,255,255,.17);
+  --lg-edge-hi:rgba(255,255,255,.70);
+  --lg-shadow:0 26px 62px -30px rgba(0,0,0,.88),0 6px 18px -10px rgba(0,0,0,.58);
+  --lg-shadow-float:0 40px 96px -32px rgba(0,0,0,.92),0 10px 26px -12px rgba(0,0,0,.62);
   /* 虹彩：粉 → 紫 → 青 → 蓝，四段极淡 */
   --lg-iri:conic-gradient(from var(--lg-ang),
     rgba(255,92,138,.50),rgba(160,107,255,.42),rgba(95,224,210,.38),
@@ -581,7 +581,7 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
   --lg-ink-sub:rgba(240,242,248,.72);
 }
 
-/* ---------- 1. 玻璃基底 ---------- */
+/* ---------- 1. 玻璃基底：透光本体 + 体积（上下内阴影做出厚度） ---------- */
 .lg-surface{
   position:relative;
   isolation:isolate;
@@ -591,44 +591,77 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
   backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
   border:1px solid var(--lg-edge);
   border-radius:var(--lg-radius);
-  box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge-hi);
+  box-shadow:
+    var(--lg-shadow),
+    /* 上缘：一道实高光 + 一层向下衰减的内辉 —— 玻璃的"厚度"在这里 */
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 30px 42px -26px rgba(255,255,255,.34),
+    /* 下缘：反光 + 内暗部，形成体积，不然永远是贴纸 */
+    inset 0 -1px 0 rgba(255,255,255,.20),
+    inset 0 -34px 48px -32px rgba(0,0,0,.62);
   color:var(--lg-ink);
   transition:transform .5s var(--lg-ease),box-shadow .5s var(--lg-ease),
              border-color .4s var(--lg-ease),border-radius .6s var(--lg-ease);
 }
 
-/* 顶部镜面 + 底部折射带 + 指针光晕（多层背景，单一伪元素） */
+/* 顶部镜面 + 指针跟随的高光（多层背景，单一伪元素） */
 .lg-surface::before{
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   border-radius:inherit;
   background:
-    /* 指针跟随的柔光 */
-    radial-gradient(340px circle at var(--mx,50%) var(--my,0%),
-      rgba(255,255,255,.17) 0%,rgba(255,255,255,.06) 34%,transparent 66%),
-    /* 顶部镜面：模拟光源在上方 */
-    linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 12%,transparent 30%),
-    /* 底部折射：光穿过玻璃后在底缘聚集 */
-    linear-gradient(0deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.02) 14%,transparent 26%);
+    /* 指针跟随的一小团柔光：小而亮，才像反光而不是变亮 */
+    radial-gradient(190px circle at var(--mx,28%) var(--my,-6%),
+      rgba(255,255,255,.30) 0%,rgba(255,255,255,.10) 36%,transparent 68%),
+    /* 顶部镜面：贴着上缘的一道亮带，衰减很快 */
+    linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 7%,transparent 22%),
+    /* 底部折射：光穿过玻璃在底缘聚集 */
+    linear-gradient(0deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 9%,transparent 18%);
   mix-blend-mode:screen;
   transition:opacity .5s var(--lg-ease);
 }
 
-/* 虹彩描边：conic 渐变 + 遮罩只剩 1px 边框，角度持续转动 */
+/* 虹彩描边：conic 渐变 + 遮罩只剩边框，角度持续转动 */
 .lg-surface::after{
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  border-radius:inherit;padding:1px;
+  border-radius:inherit;padding:1.5px;
   background:var(--lg-iri);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   mask-composite:exclude;
-  opacity:.55;
+  opacity:.85;
   animation:lgIris 18s linear infinite;
 }
 /* 内容必须浮在两层伪元素之上 */
 .lg-surface > *{position:relative;z-index:1}
 
 @keyframes lgIris{to{--lg-ang:360deg}}
+
+/* ---------- 1b. 边缘透镜：真正让玻璃"厚"起来的一层 ----------
+   做法：一条贴着边框的环（外层 square 用 mask 挖空成环），
+   环内单独再跑一次 backdrop-filter —— 更亮、更饱和、几乎不模糊。
+   视觉上等于"边框处玻璃更厚、把背后的光折了一下"。
+   代价只有一个很窄的环面积，比整块再叠一层 filter 便宜得多。 */
+.lg-lens{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  border-radius:inherit;padding:15px;
+  -webkit-backdrop-filter:blur(3px) brightness(1.42) saturate(1.7);
+  backdrop-filter:blur(3px) brightness(1.42) saturate(1.7);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.66;
+}
+/* 透镜环内侧的色散：暖在一侧、冷在另一侧 */
+.lg-lens::after{
+  content:"";position:absolute;inset:15px;border-radius:inherit;
+  box-shadow:
+    inset 0 1px 0 rgba(210,236,255,.22),
+    inset 0 -1px 0 rgba(255,190,220,.16),
+    inset 1px 0 0 rgba(255,255,255,.06),
+    inset -1px 0 0 rgba(255,255,255,.06);
+}
 
 /* ---------- 2. 可交互玻璃卡 ---------- */
 .lg-card{
@@ -637,8 +670,14 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 }
 .lg-card:hover{
   transform:translateY(-6px) scale(1.014);
-  box-shadow:var(--lg-shadow-float),inset 0 1px 0 var(--lg-edge-hi);
-  border-color:var(--lg-edge-hi);
+  /* 注意：悬停不能只写外投影，否则上下缘的内阴影会瞬间消失，卡片"啪"地变平 */
+  box-shadow:
+    var(--lg-shadow-float),
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 0 30px 42px -26px rgba(255,255,255,.42),
+    inset 0 -1px 0 rgba(255,255,255,.26),
+    inset 0 -34px 48px -32px rgba(0,0,0,.58);
+  border-color:rgba(255,255,255,.30);
   border-radius:calc(var(--lg-radius) + 3px);
 }
 .lg-card:active{
@@ -654,8 +693,8 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 
 /* 悬停掠过的高光（Apple 的 specular sweep） */
 .lg-card > .lg-sheen{
-  position:absolute;inset:-40% -60%;z-index:2;pointer-events:none;
-  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%);
+  position:absolute;inset:-40% -60%;z-index:3;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 50%,transparent 62%);
   transform:translateX(-70%) rotate(8deg);opacity:0;
   transition:opacity .25s linear;
 }
@@ -751,13 +790,16 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 
 /* ---------- 7. 玻璃浮层（弹层 / 选择面板） ---------- */
 .lg-sheet{
-  background:linear-gradient(158deg,rgba(30,30,40,.72),rgba(16,16,24,.80));
-  -webkit-backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
-  backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
-  border:1px solid rgba(255,255,255,.22);
+  background:linear-gradient(158deg,rgba(36,36,48,.50),rgba(14,14,20,.62));
+  -webkit-backdrop-filter:blur(48px) saturate(190%) brightness(1.16);
+  backdrop-filter:blur(48px) saturate(190%) brightness(1.16);
+  border:1px solid rgba(255,255,255,.17);
   border-radius:30px;
-  box-shadow:0 48px 120px -32px rgba(0,0,0,.86),0 8px 26px rgba(0,0,0,.42),
-             inset 0 1px 0 rgba(255,255,255,.34);
+  box-shadow:0 52px 130px -36px rgba(0,0,0,.90),0 10px 30px rgba(0,0,0,.42),
+             inset 0 1px 0 rgba(255,255,255,.55),
+             inset 0 46px 70px -44px rgba(255,255,255,.22),
+             inset 0 -1px 0 rgba(255,255,255,.14),
+             inset 0 -60px 80px -56px rgba(0,0,0,.55);
   position:relative;isolation:isolate;
 }
 .lg-sheet::after{
@@ -878,7 +920,7 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
    PORTAL UI —— 液态玻璃面板 / env 环境光 / 卡片装配
    ============================================================ */
 /* 环境光球：让玻璃"有东西可折射"，否则在近黑背景上只是一片灰 */
-#liquidAmbient i{opacity:.30!important;filter:blur(84px)!important}
+#liquidAmbient i{opacity:.34!important;filter:blur(84px)!important}
 #liquidAmbient i:nth-child(4){
   width:52vw;height:34vw;left:14vw;top:40vh;
   background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.20),rgba(255,255,255,0) 68%);
@@ -886,15 +928,64 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 }
 @keyframes liquidFloat4{to{transform:translate3d(-6vw,-5vh,0) scale(1.2)}}
 
-/* 场景面板：从"不透明黑板"改成真正的液态玻璃 */
+/* ------------------------------------------------------------
+   #glassLight —— 卡片背后的一片"彩色光池"
+   ------------------------------------------------------------
+   这是液态玻璃能不能成立的前提：blur 只能模糊已有的东西，
+   近黑背景上没有光，玻璃就只能是灰的。所以先在卡片正后方铺三团
+   低亮度、大半径、缓慢漂移的彩色光，玻璃再去折射它 —— 卡片里才会
+   出现粉/紫/青的流动色，而不是一块均匀的灰。
+   图层位置：#bg(0) → #bgMask(1) → #glassLight(1) → #scenes(2)
+   ------------------------------------------------------------ */
+#glassLight{
+  position:fixed;left:0;right:0;top:0;height:100%;z-index:1;
+  pointer-events:none;overflow:hidden;
+  transition:opacity .9s var(--ease);
+  mix-blend-mode:screen;
+}
+body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
+#glassLight i{
+  position:absolute;border-radius:50%;filter:blur(70px);
+  will-change:transform;opacity:.85;
+}
+#glassLight i:nth-child(1){
+  width:36vw;height:2.4vw;min-height:170px;left:10vw;top:50vh;
+  background:radial-gradient(closest-side,rgba(255,92,138,.62),rgba(255,92,138,0));
+  animation:glDrift1 24s ease-in-out infinite alternate;
+}
+#glassLight i:nth-child(2){
+  width:32vw;height:2.2vw;min-height:150px;left:37vw;top:52vh;
+  background:radial-gradient(closest-side,rgba(160,107,255,.58),rgba(160,107,255,0));
+  animation:glDrift2 29s ease-in-out infinite alternate;
+}
+#glassLight i:nth-child(3){
+  width:34vw;height:2.3vw;min-height:160px;left:63vw;top:49vh;
+  background:radial-gradient(closest-side,rgba(48,208,196,.50),rgba(48,208,196,0));
+  animation:glDrift3 34s ease-in-out infinite alternate;
+}
+@keyframes glDrift1{to{transform:translate3d(3.5vw,-3vh,0) scale(1.18)}}
+@keyframes glDrift2{to{transform:translate3d(-3vw,2.6vh,0) scale(.88)}}
+@keyframes glDrift3{to{transform:translate3d(2.6vw,-2.2vh,0) scale(1.12)}}
+
+/* 场景面板：同一套配方 —— 顶部镜面 + 自带辉光 + 暗色底 + 玻璃本体。
+   面板面积大，背后又是 iframe 糊不掉，所以暗色底要压得更实，否则网线会穿过正文。 */
 .sheet{
   background:
-    linear-gradient(158deg,rgba(36,34,48,.58) 0%,rgba(14,13,20,.66) 52%,rgba(20,18,28,.60) 100%)!important;
-  -webkit-backdrop-filter:blur(52px) saturate(180%) brightness(1.06)!important;
-  backdrop-filter:blur(52px) saturate(180%) brightness(1.06)!important;
-  border:1px solid rgba(255,255,255,.20)!important;
-  box-shadow:0 48px 120px -32px rgba(0,0,0,.84),0 8px 26px rgba(0,0,0,.40),
-             inset 0 1px 0 rgba(255,255,255,.34)!important;
+    linear-gradient(180deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.032) 4%,transparent 12%),
+    radial-gradient(92% 62% at 6% -8%,rgba(255,92,138,.15) 0%,transparent 62%),
+    radial-gradient(74% 54% at 98% 106%,rgba(48,208,196,.12) 0%,transparent 66%),
+    linear-gradient(180deg,rgba(9,10,16,.63) 0%,rgba(9,10,16,.72) 58%,rgba(9,10,16,.76) 100%),
+    linear-gradient(158deg,rgba(255,255,255,.052),rgba(255,255,255,.014) 50%,rgba(255,255,255,.036))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.06)!important;
+  backdrop-filter:blur(22px) saturate(190%) brightness(1.06)!important;
+  border:1px solid rgba(255,255,255,.17)!important;
+  box-shadow:
+    0 52px 130px -36px rgba(0,0,0,.90),
+    0 10px 30px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.58),
+    inset 0 50px 74px -46px rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.16),
+    inset 0 -66px 86px -58px rgba(0,0,0,.56)!important;
   isolation:isolate;position:relative;
   width:min(88vw,1040px)!important;
 }
@@ -941,25 +1032,64 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
 .mk .sub{font-size:10.5px!important;font-weight:500;letter-spacing:.10em;
   fill:rgba(240,242,248,.72)!important;stroke-width:3px}
 
-/* 门户菜单卡：加强镜面、让虹彩真的看得见 */
+/* 门户菜单卡：透光本体 + 体积内阴影。
+   v1 的 18.5% 白在近黑底上等于不透明 —— 卡片成了灰塑料；现在压到 8.5%/2.6%，
+   背景和 #glassLight 才透得进来，边缘再靠 .lg-lens 做透镜。 */
 .menu .card{
   background:
-    linear-gradient(150deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.06) 38%,
-      rgba(255,255,255,.11) 62%,rgba(255,255,255,.04) 100%)!important;
-  -webkit-backdrop-filter:blur(34px) saturate(190%) brightness(1.10)!important;
-  backdrop-filter:blur(34px) saturate(190%) brightness(1.10)!important;
-  border:1px solid rgba(255,255,255,.26)!important;
-  box-shadow:0 22px 54px -20px rgba(0,0,0,.78),0 3px 10px rgba(0,0,0,.30),
-             inset 0 1px 0 rgba(255,255,255,.58)!important;
+    /* ① 顶部镜面：只在上缘 16% 内，衰减很快 */
+    linear-gradient(180deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.035) 6%,transparent 16%),
+    /* ② 自带光源：每张卡自己带一团彩色辉光。
+       为什么要"自带"——背景画布在 iframe 里，Chrome 的 backdrop-filter 不采样
+       iframe 内容（实测：46px 模糊糊掉的是同文档的 #glassLight，糊不掉网线）。
+       所以玻璃必须有自己的一层光，否则只能靠背景，而背景又糊不了。 */
+    radial-gradient(125% 98% at 16% -12%,var(--card-glow) 0%,transparent 64%),
+    /* ③ 暗色底：把透过来的网线压成淡淡纹理，白字才有立足处 */
+    linear-gradient(180deg,rgba(9,10,16,.68) 0%,rgba(9,10,16,.78) 52%,rgba(9,10,16,.84) 100%),
+    /* ④ 玻璃本体：一点点白，负责"材质感" */
+    linear-gradient(158deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.020) 50%,
+      rgba(255,255,255,.050) 100%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(230%) brightness(1.08)!important;
+  backdrop-filter:blur(18px) saturate(230%) brightness(1.08)!important;
+  border:1px solid rgba(255,255,255,.155)!important;
+  box-shadow:
+    0 28px 66px -30px rgba(0,0,0,.90),
+    0 6px 18px -10px rgba(0,0,0,.60),
+    inset 0 1px 0 rgba(255,255,255,.78),
+    inset 0 32px 44px -26px rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.20),
+    inset 0 -36px 50px -34px rgba(0,0,0,.66)!important;
+}
+/* 四张卡各自的辉光色：粉 / 靛 / 品红 / 青 —— 与 #glassLight 的三团光呼应 */
+.menu .card:nth-child(1){--card-glow:rgba(255,92,138,.30)}
+.menu .card:nth-child(2){--card-glow:rgba(140,120,255,.28)}
+.menu .card:nth-child(3){--card-glow:rgba(225,90,205,.28)}
+.menu .card:nth-child(4){--card-glow:rgba(48,208,196,.28)}
+.menu .card h2,.menu .card p,.menu .card .num,.menu .card .go{
+  text-shadow:0 1px 14px rgba(0,0,0,.55);
 }
 /* 选择页里的两张卡 */
 #demoPickScene .grid2 .card{
-  background:linear-gradient(150deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 46%,rgba(255,255,255,.10))!important;
-  -webkit-backdrop-filter:blur(30px) saturate(180%)!important;
-  backdrop-filter:blur(30px) saturate(180%)!important;
-  border:1px solid rgba(255,255,255,.22)!important;
-  box-shadow:0 18px 44px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5)!important;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.032) 6%,transparent 16%),
+    radial-gradient(125% 98% at 16% -12%,var(--card-glow) 0%,transparent 64%),
+    linear-gradient(180deg,rgba(9,10,16,.66) 0%,rgba(9,10,16,.76) 52%,rgba(9,10,16,.82) 100%),
+    linear-gradient(158deg,rgba(255,255,255,.070),rgba(255,255,255,.018) 50%,rgba(255,255,255,.046))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(220%) brightness(1.07)!important;
+  backdrop-filter:blur(16px) saturate(220%) brightness(1.07)!important;
+  border:1px solid rgba(255,255,255,.15)!important;
+  box-shadow:
+    0 24px 58px -28px rgba(0,0,0,.86),
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 0 30px 42px -26px rgba(255,255,255,.26),
+    inset 0 -32px 46px -32px rgba(0,0,0,.62)!important;
 }
+#demoPickScene .grid2 .card:nth-child(1){--card-glow:rgba(255,92,138,.32)}
+#demoPickScene .grid2 .card:nth-child(2){--card-glow:rgba(48,208,196,.28)}
+#demoPickScene .grid2 .card h2,
+#demoPickScene .grid2 .card p,
+#demoPickScene .grid2 .card .num,
+#demoPickScene .grid2 .card .go{text-shadow:0 1px 14px rgba(0,0,0,.55)}
 #demoPickScene .grid2{margin-top:clamp(18px,2.6vh,30px)!important}
 #demoPickScene .sheet .lead{margin-bottom:clamp(18px,2.6vh,28px)!important}
 
@@ -1080,6 +1210,7 @@ body[data-bgmove="pull"]  #liquidAmbient{transform:scale(.97)}
 </style>
 </head>
 <body>
+<div id="glassLight" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="liquidAmbient" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <!-- ===== 生命层：内联神经元背景（零外部依赖，打开即画） ===== -->
@@ -1602,16 +1733,22 @@ document.addEventListener('keydown',function(e){
 })();
 </script>
 <!--==PORTAL-SHEEN==--><script>
-/* 悬停掠过的高光：给玻璃卡插一层 .lg-sheen（合成器动画，无布局代价） */
+/* 给每张玻璃卡补两层（纯装饰，不占布局）：
+     .lg-lens  —— 贴边框的环，环内单独跑一次 backdrop-filter，做出"边缘更厚、折射更强"
+     .lg-sheen —— 悬停掠过的一道高光
+   用 JS 注入而不是写死在 HTML 里，是因为卡片结构来自门户脚本，改 HTML 容易和它冲突。 */
 (function(){
-  function add(el){
-    if(!el || el.querySelector(':scope > .lg-sheen')) return;
+  function ensure(el, cls){
+    if(!el || el.querySelector(':scope > .' + cls)) return;
     var i=document.createElement('i');
-    i.className='lg-sheen'; i.setAttribute('aria-hidden','true');
+    i.className=cls; i.setAttribute('aria-hidden','true');
     el.appendChild(i);
   }
   function run(){
-    document.querySelectorAll('.menu .card, #demoPickScene .grid2 .card').forEach(add);
+    document.querySelectorAll('.menu .card, #demoPickScene .grid2 .card').forEach(function(el){
+      ensure(el,'lg-lens');
+      ensure(el,'lg-sheen');
+    });
   }
   run();
   document.addEventListener('DOMContentLoaded',run);
