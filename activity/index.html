@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050509">
 <title>2026.11.22 红十字应急救护培训 · 活动汇报</title>
 <link rel="preload" as="image" href="photos/bg-cover.jpg">
 <style>
@@ -635,6 +636,33 @@ b{font-weight:700;color:var(--ink)}
   box-shadow:0 10px 26px -14px rgba(22,24,40,.36),inset 0 1px 0 #fff!important;
 }
 /*==ACT-UI-END==*/
+/*==CRAFT==*/
+/* —— 入口卡现在是 <a>：补回按钮时代的外观，链接语义不能丢样式 —— */
+a.card { display: block; text-decoration: none; color: inherit; text-align: left; }
+a.card:focus-visible { outline: 2px solid rgba(150,190,255,.85); outline-offset: 3px; }
+
+/* —— 按压反馈：按下即响应，不等松开（Apple：反馈发生在 pointer-down） —— */
+.card:active,
+[data-deck]:active,
+#globalBack:active, #back:active,
+.lg-btn:active, .lg-seg button:active {
+  transform: translateY(-4px) scale(.985) !important;
+  transition-duration: 90ms !important;
+}
+
+/* —— 交互：触控不做双击缩放，桌面端不出现橡皮筋回弹 —— */
+button, a, [role="button"], input, select { touch-action: manipulation; }
+@media (pointer: fine) { html { overscroll-behavior: none; } }
+
+/* —— 数字：等宽数字，小数点与位值对齐（Vercel 规范里的 tabular-nums） —— */
+.num, .k, .tc, .pager, .stat, .figure, .big, .n, time, .mono { font-variant-numeric: tabular-nums; }
+
+/* —— 对比度偏好：用户要求更高对比时，把描边做实、弱化字提亮 —— */
+@media (prefers-contrast: more) {
+  .card, .lg-surface, .player, .sheet { border-color: rgba(255,255,255,.42) !important; }
+  .sub, .dim, .cap, .lbl { color: rgba(255,255,255,.86) !important; }
+}
+/*==CRAFT-END==*/
 </style>
 </head>
 <body>
