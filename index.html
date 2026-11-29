@@ -305,7 +305,7 @@ body #demoExit.on{pointer-events:auto;opacity:1 !important;transition:none !impo
 #mapSvg .lead-line{stroke:rgba(255,120,190,.5);stroke-width:1.2;stroke-dasharray:5 6}
 
 /* 地图 HUD */
-#mapHud{position:fixed;left:clamp(20px,4vw,64px);top:clamp(90px,13vh,140px);
+#mapHud{-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);background:rgba(20,20,28,.42);border:1px solid rgba(255,255,255,.18);border-radius:24px;box-shadow:0 16px 50px rgba(0,0,0,.32);position:fixed;left:clamp(20px,4vw,64px);top:clamp(90px,13vh,140px);
   z-index:12;pointer-events:none;opacity:0;transform:translate3d(0,16px,0);
   transition:opacity 1s var(--ease) .6s,transform 1s var(--ease) .6s;
   max-width:min(80vw,720px);text-shadow:0 2px 24px rgba(0,0,0,.9)}
@@ -532,9 +532,458 @@ html.lite .dust{display:none}
   .hud .dot,.home .card,.home .card .num,.home h1,#bg{animation:none !important}
 }
 html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none !important}
+
+/*==LG-CSS==*/
+/* ============================================================
+   LIQUID GLASS v2 — 苹果液态玻璃组件系统（灵动版）
+   ------------------------------------------------------------
+   融合四套语汇：
+     Liquid Glass   流动 / 虹彩色散 / 高光随动 / 形变回弹
+     Spatial UI     景深 / 悬浮高度 / 背板模糊 40–60px
+     Glassmorphism  1px 高光描边 + 顶部镜面 + 底部折射带
+     Apple 组件     导航条 / 分段控制 / 开关 / 浮层 / 工具条
+                    / 胶囊按钮 / 标签 / 通知横幅 / 步骤条
+
+   性能约定：只动 backdrop-filter / transform / opacity / 自定义属性；
+             所有动画在 prefers-reduced-motion 下关闭；
+             不支持 backdrop-filter 或系统降低透明度时退化为实色。
+   ============================================================ */
+
+/* 注册自定义属性：让 CSS 自己能"插值"角度与百分比，
+   渐变才能连续转动而不是跳格（这是液态玻璃虹彩的关键） */
+@property --lg-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@property --lg-sweep{syntax:'<percentage>';inherits:false;initial-value:-45%}
+@property --lg-hue{syntax:'<number>';inherits:false;initial-value:0}
+
+:root{
+  /* 玻璃本体：不是"一片灰"，而是带方向的光密度梯度 */
+  --lg-glass:linear-gradient(148deg,
+    rgba(255,255,255,.185) 0%,
+    rgba(255,255,255,.075) 34%,
+    rgba(255,255,255,.115) 58%,
+    rgba(255,255,255,.045) 100%);
+  --lg-blur:30px;
+  --lg-sat:190%;
+  --lg-bright:1.06;
+  --lg-radius:24px;
+  --lg-radius-sm:16px;
+  --lg-ease:cubic-bezier(.16,1,.30,1);
+  --lg-spring:cubic-bezier(.34,1.56,.64,1);
+  --lg-edge:rgba(255,255,255,.30);
+  --lg-edge-hi:rgba(255,255,255,.62);
+  --lg-shadow:0 18px 48px -16px rgba(0,0,0,.62),0 3px 10px rgba(0,0,0,.28);
+  --lg-shadow-float:0 34px 90px -22px rgba(0,0,0,.72),0 6px 18px rgba(0,0,0,.32);
+  /* 虹彩：粉 → 紫 → 青 → 蓝，四段极淡 */
+  --lg-iri:conic-gradient(from var(--lg-ang),
+    rgba(255,92,138,.50),rgba(160,107,255,.42),rgba(95,224,210,.38),
+    rgba(120,150,255,.46),rgba(255,92,138,.50));
+  --lg-ink:#F5F5F7;
+  --lg-ink-sub:rgba(240,242,248,.72);
+}
+
+/* ---------- 1. 玻璃基底 ---------- */
+.lg-surface{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:var(--lg-glass);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  border:1px solid var(--lg-edge);
+  border-radius:var(--lg-radius);
+  box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge-hi);
+  color:var(--lg-ink);
+  transition:transform .5s var(--lg-ease),box-shadow .5s var(--lg-ease),
+             border-color .4s var(--lg-ease),border-radius .6s var(--lg-ease);
+}
+
+/* 顶部镜面 + 底部折射带 + 指针光晕（多层背景，单一伪元素） */
+.lg-surface::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;
+  background:
+    /* 指针跟随的柔光 */
+    radial-gradient(340px circle at var(--mx,50%) var(--my,0%),
+      rgba(255,255,255,.17) 0%,rgba(255,255,255,.06) 34%,transparent 66%),
+    /* 顶部镜面：模拟光源在上方 */
+    linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 12%,transparent 30%),
+    /* 底部折射：光穿过玻璃后在底缘聚集 */
+    linear-gradient(0deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.02) 14%,transparent 26%);
+  mix-blend-mode:screen;
+  transition:opacity .5s var(--lg-ease);
+}
+
+/* 虹彩描边：conic 渐变 + 遮罩只剩 1px 边框，角度持续转动 */
+.lg-surface::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:var(--lg-iri);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.55;
+  animation:lgIris 18s linear infinite;
+}
+/* 内容必须浮在两层伪元素之上 */
+.lg-surface > *{position:relative;z-index:1}
+
+@keyframes lgIris{to{--lg-ang:360deg}}
+
+/* ---------- 2. 可交互玻璃卡 ---------- */
+.lg-card{
+  -webkit-tap-highlight-color:transparent;
+  will-change:transform;
+}
+.lg-card:hover{
+  transform:translateY(-6px) scale(1.014);
+  box-shadow:var(--lg-shadow-float),inset 0 1px 0 var(--lg-edge-hi);
+  border-color:var(--lg-edge-hi);
+  border-radius:calc(var(--lg-radius) + 3px);
+}
+.lg-card:active{
+  transform:translateY(-2px) scale(.994);
+  transition-duration:.14s;
+}
+.lg-card:focus-visible{
+  outline:2px solid #FF5C8A;outline-offset:5px;
+}
+/* 悬停时虹彩更亮、转得更快 —— "被触碰后活过来" */
+.lg-card:hover::after{opacity:.95;animation-duration:5s}
+.lg-card:hover::before{opacity:1}
+
+/* 悬停掠过的高光（Apple 的 specular sweep） */
+.lg-card > .lg-sheen{
+  position:absolute;inset:-40% -60%;z-index:2;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%);
+  transform:translateX(-70%) rotate(8deg);opacity:0;
+  transition:opacity .25s linear;
+}
+.lg-card:hover > .lg-sheen{
+  opacity:1;
+  animation:lgSheen 1.05s var(--lg-ease) forwards;
+}
+@keyframes lgSheen{
+  from{transform:translateX(-70%) rotate(8deg)}
+  to{transform:translateX(70%) rotate(8deg)}
+}
+
+/* ---------- 3. 菜单卡徽标（玻璃上的图标底） ---------- */
+.lg-glyph{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px -6px rgba(0,0,0,.5);
+  margin-bottom:14px;
+}
+
+/* ---------- 4. 分段控制器 ---------- */
+.lg-seg{
+  display:inline-flex;gap:2px;padding:4px;position:relative;
+  background:rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);
+  backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid var(--lg-edge);border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 26px -12px rgba(0,0,0,.6);
+}
+.lg-seg button,.lg-seg .seg{
+  appearance:none;border:0;background:transparent;color:var(--lg-ink-sub);
+  font:inherit;font-size:13px;letter-spacing:.02em;
+  padding:9px 20px;border-radius:999px;cursor:pointer;
+  transition:background .32s var(--lg-ease),color .32s var(--lg-ease),
+             box-shadow .32s var(--lg-ease),transform .18s var(--lg-ease);
+}
+.lg-seg button:hover,.lg-seg .seg:hover{color:#fff}
+.lg-seg button:active,.lg-seg .seg:active{transform:scale(.96)}
+.lg-seg button[aria-selected="true"],.lg-seg button.on,
+.lg-seg .seg[aria-selected="true"],.lg-seg .seg.on{
+  background:linear-gradient(180deg,#ffffff,#e9ecf4);
+  color:#1D1D1F;font-weight:600;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 3px 12px rgba(0,0,0,.28);
+}
+.lg-seg button:focus-visible,.lg-seg .seg:focus-visible{
+  outline:2px solid #FF5C8A;outline-offset:2px;
+}
+
+/* ---------- 5. 开关 ---------- */
+.lg-toggle{
+  appearance:none;width:52px;height:32px;border-radius:999px;
+  background:rgba(120,120,128,.44);border:1px solid var(--lg-edge);
+  position:relative;cursor:pointer;flex:0 0 auto;
+  transition:background .34s var(--lg-ease);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.lg-toggle::after{
+  content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.32);
+  transition:transform .42s var(--lg-spring);
+}
+.lg-toggle[aria-checked="true"]{background:#34C759}
+.lg-toggle[aria-checked="true"]::after{transform:translateX(20px)}
+.lg-toggle:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+
+/* ---------- 6. 胶囊标签 / 状态徽标 ---------- */
+.lg-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 15px;border-radius:999px;
+  font-size:12px;letter-spacing:.04em;color:var(--lg-ink-sub);
+  background:rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(18px) saturate(165%);
+  backdrop-filter:blur(18px) saturate(165%);
+  border:1px solid var(--lg-edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34);
+  transition:background .3s var(--lg-ease),color .3s var(--lg-ease),transform .2s var(--lg-ease);
+}
+.lg-pill:hover{background:rgba(255,255,255,.17);color:#fff}
+.lg-pill:active{transform:scale(.97)}
+.lg-pill:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+
+/* 状态徽标：三态（正常 / 提醒 / 异常），不靠纯颜色区分——都带文字 */
+.lg-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;
+  letter-spacing:.03em;border:1px solid transparent;
+}
+.lg-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.lg-badge.ok{color:#3DDC84;background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.34)}
+.lg-badge.warn{color:#FFCF5C;background:rgba(255,207,92,.12);border-color:rgba(255,207,92,.34)}
+.lg-badge.danger{color:#FF7A9C;background:rgba(255,122,156,.14);border-color:rgba(255,122,156,.38)}
+
+/* ---------- 7. 玻璃浮层（弹层 / 选择面板） ---------- */
+.lg-sheet{
+  background:linear-gradient(158deg,rgba(30,30,40,.72),rgba(16,16,24,.80));
+  -webkit-backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
+  backdrop-filter:blur(52px) saturate(180%) brightness(1.05);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:30px;
+  box-shadow:0 48px 120px -32px rgba(0,0,0,.86),0 8px 26px rgba(0,0,0,.42),
+             inset 0 1px 0 rgba(255,255,255,.34);
+  position:relative;isolation:isolate;
+}
+.lg-sheet::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:var(--lg-iri);opacity:.42;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:lgIris 26s linear infinite;
+}
+.lg-sheet > *{position:relative;z-index:1}
+
+/* ---------- 8. 顶部导航条（Apple 悬浮 nav） ---------- */
+.lg-nav{
+  display:flex;align-items:center;gap:14px;
+  padding:10px 12px 10px 18px;border-radius:999px;
+  background:rgba(18,18,26,.55);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  backdrop-filter:blur(34px) saturate(180%);
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 16px 44px -18px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.34);
+  color:var(--lg-ink);
+}
+.lg-nav .title{font-size:13px;font-weight:600;letter-spacing:.02em}
+.lg-nav .sub{font-size:11px;color:var(--lg-ink-sub);letter-spacing:.06em}
+
+/* ---------- 9. 底部工具条（控制 dock） ---------- */
+.lg-toolbar{
+  display:inline-flex;align-items:center;gap:6px;padding:7px;
+  border-radius:999px;
+  background:rgba(20,20,28,.52);
+  -webkit-backdrop-filter:blur(30px) saturate(175%);
+  backdrop-filter:blur(30px) saturate(175%);
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 18px 46px -18px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.30);
+}
+.lg-toolbar .lg-btn{border-radius:999px}
+
+/* ---------- 10. 玻璃按钮 ---------- */
+.lg-btn{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font:inherit;font-size:13px;font-weight:500;letter-spacing:.01em;
+  padding:9px 18px;border-radius:999px;cursor:pointer;
+  color:var(--lg-ink);background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30);
+  transition:background .28s var(--lg-ease),transform .2s var(--lg-ease),
+             border-color .28s var(--lg-ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.lg-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.34)}
+.lg-btn:active{transform:scale(.965)}
+.lg-btn:focus-visible{outline:2px solid #FF5C8A;outline-offset:3px}
+.lg-btn.primary{
+  background:linear-gradient(180deg,#FF7BA3,#FF4D7E);color:#fff;border-color:rgba(255,255,255,.3);
+  box-shadow:0 8px 22px -8px rgba(255,77,126,.72),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.lg-btn.primary:hover{background:linear-gradient(180deg,#FF8CB0,#FF5C8A)}
+
+/* ---------- 11. 步骤条 / 进度 ---------- */
+.lg-steps{display:flex;align-items:center;gap:6px}
+.lg-steps i{
+  display:block;width:18px;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.24);transition:background .3s var(--lg-ease),width .3s var(--lg-ease);
+}
+.lg-steps i.on{background:rgba(255,255,255,.92);width:26px}
+
+/* ---------- 12. Bento 网格 ---------- */
+.lg-bento{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(140px,auto)}
+.lg-bento .span2{grid-column:span 2}
+.lg-bento .row2{grid-row:span 2}
+@media(max-width:900px){.lg-bento{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- 13. 浅色底上的玻璃（II 幕 / 白色编辑页） ---------- */
+.lg-light{
+  background:linear-gradient(148deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.70) 46%,rgba(255,255,255,.82) 100%);
+  border-color:rgba(255,255,255,.95);
+  box-shadow:0 20px 50px -20px rgba(22,24,40,.30),0 2px 8px rgba(22,24,40,.10),
+             inset 0 1px 0 #fff;
+  color:#111114;
+}
+.lg-light::before{
+  background:
+    radial-gradient(340px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.85),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.9),transparent 30%);
+  mix-blend-mode:normal;
+}
+.lg-light::after{opacity:.30}
+
+/* ---------- 14. 无障碍与降级 ---------- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lg-surface,.lg-card,.lg-sheet,.lg-nav,.lg-toolbar{
+    background:rgba(30,30,40,.96)!important;
+  }
+  .lg-light{background:rgba(255,255,255,.98)!important;color:#111114!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  .lg-surface,.lg-card,.lg-sheet,.lg-nav,.lg-toolbar,
+  .lg-seg,.lg-pill,.lg-btn,.lg-toggle{
+    background:rgba(30,30,40,.97)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .lg-light{background:rgba(255,255,255,.99)!important;color:#111114!important}
+  .lg-surface::after,.lg-sheet::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .lg-surface::after,.lg-sheet::after{animation:none}
+  .lg-card,.lg-card:hover,.lg-card:active{transform:none!important;transition:none}
+  .lg-card > .lg-sheen{display:none}
+  .lg-toggle::after{transition:none}
+  .lg-btn,.lg-pill,.lg-seg button{transition:none}
+}
+/*==LG-CSS-END==*/
+/*==PORTAL-UI==*/
+/* ============================================================
+   PORTAL UI —— 液态玻璃面板 / env 环境光 / 卡片装配
+   ============================================================ */
+/* 环境光球：让玻璃"有东西可折射"，否则在近黑背景上只是一片灰 */
+#liquidAmbient i{opacity:.30!important;filter:blur(84px)!important}
+#liquidAmbient i:nth-child(4){
+  width:52vw;height:34vw;left:14vw;top:40vh;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.20),rgba(255,255,255,0) 68%);
+  animation:liquidFloat4 38s ease-in-out infinite alternate;
+}
+@keyframes liquidFloat4{to{transform:translate3d(-6vw,-5vh,0) scale(1.2)}}
+
+/* 场景面板：从"不透明黑板"改成真正的液态玻璃 */
+.sheet{
+  background:
+    linear-gradient(158deg,rgba(36,34,48,.58) 0%,rgba(14,13,20,.66) 52%,rgba(20,18,28,.60) 100%)!important;
+  -webkit-backdrop-filter:blur(52px) saturate(180%) brightness(1.06)!important;
+  backdrop-filter:blur(52px) saturate(180%) brightness(1.06)!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:0 48px 120px -32px rgba(0,0,0,.84),0 8px 26px rgba(0,0,0,.40),
+             inset 0 1px 0 rgba(255,255,255,.34)!important;
+  isolation:isolate;position:relative;
+  width:min(88vw,1040px)!important;
+}
+/* 顶部镜面 + 底部折射 */
+.sheet::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  border-radius:inherit;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 11%,transparent 26%),
+    linear-gradient(0deg,rgba(255,255,255,.09) 0%,transparent 18%);
+}
+/* 虹彩描边（缓慢流转） */
+@property --lg-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.sheet::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--lg-ang),
+    rgba(255,92,138,.45),rgba(160,107,255,.38),rgba(95,224,210,.34),
+    rgba(120,150,255,.42),rgba(255,92,138,.45));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.6;
+  animation:lgIris 22s linear infinite;
+}
+
+/* 面板要容得下内容：原来 82vh 会把时间轴最后一项和底部照片条切在边框上 */
+.sheet{max-height:90vh!important;padding:clamp(20px,2.6vh,34px) clamp(22px,3.2vw,48px)!important}
+.sheet .lead{margin-bottom:clamp(16px,2.2vh,26px)!important}
+.tl-item{margin-bottom:clamp(10px,1.5vh,18px)!important}
+.fact{margin:0 0 clamp(12px,1.9vh,20px)!important}
+/* 底部照片条：压低高度 + 收紧间距，保证三张都完整露出来 */
+.photo-row{margin-top:clamp(12px,1.7vh,20px)!important}
+.photo-row img{height:clamp(84px,11.5vh,124px)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:0 10px 26px -14px rgba(0,0,0,.7)!important}
+/* 面板内不再重复"返回主界面"（左下角已有一个全局返回） */
+.sheet > .back{display:none!important}
+
+/* 地图标签：现在尺寸是"屏幕像素"（JS 用 1/相机缩放 抵消），不再随镜头推拉放大 */
+.mk text{font-size:13px!important;letter-spacing:.06em;
+  paint-order:stroke;stroke:rgba(0,0,0,.72);stroke-width:3.5px}
+.mk .sub{font-size:10.5px!important;font-weight:500;letter-spacing:.10em;
+  fill:rgba(240,242,248,.72)!important;stroke-width:3px}
+
+/* 门户菜单卡：加强镜面、让虹彩真的看得见 */
+.menu .card{
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.06) 38%,
+      rgba(255,255,255,.11) 62%,rgba(255,255,255,.04) 100%)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(190%) brightness(1.10)!important;
+  backdrop-filter:blur(34px) saturate(190%) brightness(1.10)!important;
+  border:1px solid rgba(255,255,255,.26)!important;
+  box-shadow:0 22px 54px -20px rgba(0,0,0,.78),0 3px 10px rgba(0,0,0,.30),
+             inset 0 1px 0 rgba(255,255,255,.58)!important;
+}
+/* 选择页里的两张卡 */
+#demoPickScene .grid2 .card{
+  background:linear-gradient(150deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 46%,rgba(255,255,255,.10))!important;
+  -webkit-backdrop-filter:blur(30px) saturate(180%)!important;
+  backdrop-filter:blur(30px) saturate(180%)!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 18px 44px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5)!important;
+}
+#demoPickScene .grid2{margin-top:clamp(18px,2.6vh,30px)!important}
+#demoPickScene .sheet .lead{margin-bottom:clamp(18px,2.6vh,28px)!important}
+
+/* 图标底：玻璃徽标 */
+.ico{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05))!important;
+  border:1px solid rgba(255,255,255,.24)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px -6px rgba(0,0,0,.5)!important;
+  margin-bottom:14px!important;
+}
+@media (prefers-reduced-motion:reduce){
+  .sheet::after{animation:none}
+  #liquidAmbient i{animation:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .sheet{background:rgba(16,15,22,.97)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .sheet::after{display:none}
+}
+/*==PORTAL-UI-END==*/
 </style>
 </head>
 <body>
+<div id="liquidAmbient" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <!-- ===== 生命层：内联神经元背景（零外部依赖，打开即画） ===== -->
 <!-- 背景：HALOFLUX 原版引擎（bg.html，由 lab.html 派生；配色/数据词已 AED 化） -->
@@ -576,19 +1025,19 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
       <h1>四分钟里，<br><span class="g">能做的事</span></h1>
       <p class="sub">从一次问卷到一座城市的急救地图。选择一个入口，走进我们这三个月的调研。</p>
       <div class="menu" id="menu">
-        <button class="card" data-go="group"><span class="num">01 / GROUP</span>
+        <button class="card lg-card lg-spot lg-surface" data-go="group"><span class="num">01 / GROUP</span>
           <div class="ico">◈</div><h2>小组背景</h2>
           <p>我们是谁、为什么做这件事、三个月里走了哪些路。</p>
           <div class="go">进入 <i></i></div></button>
-        <button class="card" data-go="demo"><span class="num">02 / DECK</span>
+        <button class="card lg-card lg-spot lg-surface" data-go="demo"><span class="num">02 / DECK</span>
           <div class="ico">▷</div><h2>演示</h2>
           <p>27 页一镜到底的完整汇报，含全部数据与结论。</p>
           <div class="go">播放 <i></i></div></button>
-        <button class="card" data-go="aed"><span class="num">03 / CONTEXT</span>
+        <button class="card lg-card lg-spot lg-surface" data-go="aed"><span class="num">03 / CONTEXT</span>
           <div class="ico">✚</div><h2>AED 背景介绍</h2>
           <p>什么是 AED、黄金四分钟、以及它在中国的位置。</p>
           <div class="go">了解 <i></i></div></button>
-        <button class="card" data-go="map"><span class="num">04 / FIELDWORK</span>
+        <button class="card lg-card lg-spot lg-surface" data-go="map"><span class="num">04 / FIELDWORK</span>
           <div class="ico">◎</div><h2>已调研地区</h2>
           <p>镜头推进中国地图，标记我们真正走过的地方。</p>
           <div class="go">查看 <i></i></div></button>
@@ -602,6 +1051,10 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
       <button class="back" data-back><i></i>返回主界面</button>
       <h2>选择汇报</h2>
       <p class="lead">同一份调研，两种讲法 —— 完整主线，或聚焦最近一次活动。</p>
+      <div class="lg-seg segbar" role="tablist" aria-label="汇报类型">
+        <button type="button" role="tab" aria-selected="true" data-seg="main">完整主线</button>
+        <button type="button" role="tab" aria-selected="false" data-seg="activity">最新活动</button>
+      </div>
       <div class="grid2" style="margin-top:clamp(24px,4vh,48px)">
         <button class="card" data-deck="main"><span class="num">01 / MAIN DECK</span>
           <div class="ico">▷</div><h2>主汇报</h2>
@@ -698,13 +1151,13 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
   <div class="small">邗江区 · 京华城 · 邗江一中 · 扬子江南路 248 号<br>
     标记点按真实经纬度自适应定位 · 点击标记查看调研内容</div>
 </div>
-<button class="btn" id="mapReset">拉远 / 返回主界面</button>
+<button class="btn lg-pill" id="mapReset">拉远 / 返回主界面</button>
 <!-- 统一返回：任何非首页场景都可见，不再依赖页内按钮（页内按钮会随滚动消失） -->
-<button class="btn" id="globalBack" aria-label="返回主界面">← 返回主界面</button>
+<button class="btn lg-pill" id="globalBack" aria-label="返回主界面">← 返回主界面</button>
 
 <!-- 演示 iframe -->
 <iframe class="demo-frame" id="demoFrame" src="about:blank" title="AED 项目完整演示" allowfullscreen></iframe>
-<button class="btn" id="demoExit">← 退出演示 / 返回主界面</button>
+<button class="btn lg-pill" id="demoExit">← 退出演示 / 返回主界面</button>
 
 <script>
 /* 背景由 bg.html（HALOFLUX 原版引擎，已 AED 化）以 iframe 承载。
@@ -773,9 +1226,12 @@ function buildMap(){
     s+='<circle class="halo" r="'+(main?16:9)+'"/>';
     s+='<circle class="ring" r="'+r+'"/>';
     s+='<circle class="core" r="'+(main?3:2)+'"/>';
-    var tx=main?16:11, ty=main?-14:-10;
+    var tx=main?15:11, ty=main?-13:-10;
+    /* 标签包进 .lbl：外层由 JS 施加 1/相机缩放，文字保持屏幕像素大小 */
+    s+='<g class="lbl">';
     s+='<text x="'+tx+'" y="'+ty+'">'+M.n+'</text>';
-    if(main) s+='<text class="sub" x="'+tx+'" y="'+(ty+17)+'">'+M.sub+'</text>';
+    if(main) s+='<text class="sub" x="'+tx+'" y="'+(ty+15)+'">'+M.sub+'</text>';
+    s+='</g>';
     s+='</g>';
   }
   svg.innerHTML=s;
@@ -906,6 +1362,23 @@ document.getElementById('menu').addEventListener('click',function(e){
   else setScene(go);
 });
 document.getElementById('demoPickScene').addEventListener('click',function(e){
+  /* 分段控制器：点击后高亮对应卡片（苹果分段控件的语义：切换视图） */
+  var seg=e.target.closest?e.target.closest('[data-seg]'):null;
+  if(seg){
+    document.querySelectorAll('[data-seg]').forEach(function(b){
+      b.setAttribute('aria-selected', b===seg ? 'true':'false');
+    });
+    var kind=seg.getAttribute('data-seg');
+    var card=document.querySelector('[data-deck="'+kind+'"]');
+    if(card){
+      document.querySelectorAll('[data-deck]').forEach(function(c){
+        c.style.outline='';c.style.transform='';
+      });
+      card.style.outline='2px solid rgba(255,92,138,.7)';
+      card.style.transform='scale(1.02)';
+    }
+    return;
+  }
   var c=e.target.closest?e.target.closest('[data-deck]'):null;
   if(!c) return;
   playDeck(c.getAttribute('data-deck'));
@@ -1017,5 +1490,75 @@ document.addEventListener('keydown',function(e){
 })();
 })();
 </script>
+
+<script>
+/* Liquid Glass：光晕跟随指针（合成器友好，只写 CSS 变量） */
+(function(){
+  document.addEventListener('pointermove',function(e){
+    var el=e.target && e.target.closest ? e.target.closest('.lg-spot') : null;
+    if(!el) return;
+    var r=el.getBoundingClientRect();
+    el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+    el.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
+  },{passive:true});
+})();
+</script>
+<!--==PORTAL-SHEEN==--><script>
+/* 悬停掠过的高光：给玻璃卡插一层 .lg-sheen（合成器动画，无布局代价） */
+(function(){
+  function add(el){
+    if(!el || el.querySelector(':scope > .lg-sheen')) return;
+    var i=document.createElement('i');
+    i.className='lg-sheen'; i.setAttribute('aria-hidden','true');
+    el.appendChild(i);
+  }
+  function run(){
+    document.querySelectorAll('.menu .card, #demoPickScene .grid2 .card').forEach(add);
+  }
+  run();
+  document.addEventListener('DOMContentLoaded',run);
+})();
+</script>
+<!--==PORTAL-SHEEN-END==-->
+<!--==PORTAL-MAPLBL==--><script>
+/* 地图标签反缩放（counter-scale）：文字尺寸与相机推拉解耦 */
+(function(){
+  var cam=document.getElementById('mapCam');
+  if(!cam) return;
+  var lbls=[],last=-1;
+  function collect(){
+    lbls=[].slice.call(document.querySelectorAll('#mapSvg .mk .lbl'));
+  }
+  function camScale(){
+    var t=getComputedStyle(cam).transform;
+    if(!t||t==='none') return 1;
+    var m=t.match(/matrix(3d)?\(([^)]+)\)/);
+    if(!m) return 1;
+    var p=m[2].split(',').map(Number);
+    var a=m[1]?p[0]:p[0];           /* matrix3d 的 m11 同样是 p[0] */
+    return (isFinite(a)&&a>0.0001)?a:1;
+  }
+  function tick(){
+    var k=camScale();
+    if(Math.abs(k-last)>0.0008){
+      last=k;
+      var s=1/k;
+      for(var i=0;i<lbls.length;i++){
+        lbls[i].setAttribute('transform','scale('+s.toFixed(4)+')');
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  function boot(){
+    collect();
+    if(lbls.length) tick();
+    else setTimeout(boot,600);
+  }
+  boot();
+  /* 切换场景重建地图后重新收集 */
+  document.addEventListener('click',function(){ setTimeout(collect,900); },true);
+})();
+</script>
+<!--==PORTAL-MAPLBL-END==-->
 </body>
 </html>
