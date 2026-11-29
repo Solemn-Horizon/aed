@@ -33,18 +33,21 @@
   --ease:cubic-bezier(.16,1,.3,1);
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
   --sp-6:24px; --sp-8:32px; --sp-12:48px;
-  --font:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,sans-serif;
-  --num:"Inter","Helvetica Neue",Arial,sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  --num:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
   font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
-#stage{position:relative;height:100vh;width:100%;overflow:hidden}
-.slide{position:absolute;inset:0;
-  opacity:0;visibility:hidden;transform:translate3d(0,16px,0);
-  transition:opacity .8s var(--ease),transform 1s var(--ease),visibility .8s;
-  background:var(--paper)}
+#stage{position:relative;height:100vh;width:100%;overflow:hidden;touch-action:pan-y}
+/* 即时反馈：按下就有响应（pointer-down，不是 click 之后） */
+#stage.pressed{transition:filter .12s ease-out;filter:brightness(.992)}
+/* 翻页位移由 fluid.js 的弹簧逐帧写入 transform/opacity。
+   这里不再放 transition：固定时长的 CSS 过渡无法被抓住反向（违反可中断性）。 */
+.slide{position:absolute;inset:0;top:0;left:0;
+  opacity:0;visibility:hidden;transform:translate3d(100%,0,0);
+  will-change:transform,opacity;background:var(--paper)}
 .slide.active{opacity:1;visibility:visible;transform:none}
 .slide.tint{background:var(--paper-2)}
 .slide.tint .qnum .row::before{background:var(--paper-2)}
@@ -52,17 +55,24 @@ html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
 /* 内容栏宽：苹果正文栏只占约 68% 视宽。
    满幅宽行（84%）会让每行字数过多、阅读疲劳，也不像苹果。
    这里把文字页的容器收窄并居中；双栏页与满幅图页不受影响。 */
-.band,.bigq,.next,.quad,.quote-split{max-width:1240px;margin-left:auto;margin-right:auto}
-@media (min-width:1700px){
-  .band,.bigq,.next,.quad,.quote-split{max-width:1280px}
+/* 内容栏宽：约束「内部内容」而不是 slide 本身。
+   之前把 max-width 加在带这些 class 的 <section> 上，导致整张 slide 被缩窄居中，
+   新翻页引擎下会露出 x=180 的错位。现在 slide 保持全幅，内部内容居中约 61% 视宽。 */
+.band,.bigq,.next,.quad,.quote-split{max-width:none;margin:0}
+.slide.band > *, .slide.bigq > *, .slide.next > *,
+.slide.quad > *, .slide.quote-split > *{
+  max-width:980px;margin-left:auto;margin-right:auto
+}
+.slide.band > .numrow, .slide.next > .item, .slide.quad > .cell{
+  max-width:none
 }
 
 /* ---------- 通用文字 ---------- */
-.eyebrow{font-size:14px;letter-spacing:.01em;color:var(--ink-3);font-weight:600;
+.eyebrow{font-size:14px;letter-spacing:.012em;color:var(--ink-3);font-weight:600;
   margin-bottom:var(--sp-4)}
-h1{font-size:clamp(38px,5.6vw,78px);line-height:1.05;letter-spacing:-.015em;font-weight:600}
-h2{font-size:clamp(24px,3.3vw,48px);line-height:1.1;letter-spacing:-.01em;font-weight:600}
-.sub{font-size:clamp(14.5px,1.35vw,17px);line-height:1.47;color:var(--ink-2);max-width:52ch}
+h1{font-size:clamp(38px,5.6vw,78px);line-height:1.03;letter-spacing:-.028em;font-weight:600;font-optical-sizing:auto}
+h2{font-size:clamp(24px,3.3vw,48px);line-height:1.09;letter-spacing:-.018em;font-weight:600;font-optical-sizing:auto}
+.sub{font-size:clamp(14.5px,1.35vw,17px);line-height:1.47;letter-spacing:0;color:var(--ink-2);max-width:52ch}
 .dim{color:var(--ink-3)}
 .acc{color:var(--accent-ink)}
 b{font-weight:700;color:var(--ink)}
@@ -267,9 +277,10 @@ b{font-weight:700;color:var(--ink)}
 .slide.inverse b{color:#fff}
 
 /* ---------- 构建动画 ---------- */
-[data-anim]{opacity:0;transform:translate3d(0,16px,0)}
+/* 内容浮现只做一次性 reveal；不参与翻页手势，可用短过渡 */
+[data-anim]{opacity:0;transform:translate3d(0,12px,0)}
 .slide.active [data-anim]{opacity:1;transform:none;
-  transition:opacity .8s var(--ease),transform 1s var(--ease)}
+  transition:opacity .55s var(--ease),transform .65s var(--ease)}
 .slide.active [data-anim="1"]{transition-delay:.08s}
 .slide.active [data-anim="2"]{transition-delay:.18s}
 .slide.active [data-anim="3"]{transition-delay:.28s}
@@ -296,11 +307,19 @@ b{font-weight:700;color:var(--ink)}
 #back:hover{color:var(--ink);border-color:var(--accent);background:#fff}
 #back:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
+/* 三个独立信号：减弱动态 / 减弱透明 / 提高对比 */
 @media (prefers-reduced-motion:reduce){
-  [data-anim]{opacity:1!important;transform:none!important}
-  .slide{transition:none}
+  [data-anim]{opacity:1!important;transform:none!important;transition:none!important}
   .cover-right img{animation:none}
   .player .loading{animation:none}
+  .player{transition:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  #pager,#back{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media (prefers-contrast:more){
+  :root{--hair:rgba(0,0,0,.28);--hair-strong:rgba(0,0,0,.48);--ink-2:#1D1D1F;--ink-3:#424245}
+  .slide{border:0}
 }
 @media (max-width:1000px){
   .cover{grid-template-columns:1fr;grid-template-rows:auto 40vh}
@@ -524,110 +543,367 @@ b{font-weight:700;color:var(--ink)}
 </div>
 
 <script>
-(function(){
-  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
-  var idx = 0, lock = false;
-  var pagerEl = document.querySelector('#pager b');
-  var progEl = document.getElementById('prog');
-  var pad = function(n){ return (n<10?'0':'')+n; };
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ============================================================
+   Fluid Deck —— 按 apple-design 技能实现的翻页引擎
 
-  function runCounters(sl){
-    if (reduce) {
-      sl.querySelectorAll('[data-count]').forEach(function(el){
-        el.textContent = el.getAttribute('data-count') + (el.getAttribute('data-suffix')||'');
-      });
-      sl.querySelectorAll('.bar i[data-w]').forEach(function(el){
-        el.style.width = el.getAttribute('data-w') + '%';
-      });
-      return;
+  核心（对照 WWDC 2018 Designing Fluid Interfaces）：
+   1. 可中断：永远从「当前屏幕值」(presentation value) 起动画，不锁输入
+   2. 弹簧：damping 1.0 / response 0.4（移动类），可被抓住反向
+   3. 速度交接：松手时把 pointer 速度传给弹簧
+   4. 动量投影：project(v) = (v/1000)·d/(1-d), d=0.998 → 决定落点
+   5. 1:1 跟踪：Pointer Events + setPointerCapture + grabOffset
+   6. 空间一致：前进向左退出、从右进入；后退镜像
+   7. 三信号无障碍：reduced-motion / transparency / contrast
+ ============================================================ */
+(function(){
+  'use strict';
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  if (!slides.length) return;
+
+  var pagerEl = document.querySelector('#pager b');
+  var progEl  = document.getElementById('prog');
+  var stage   = document.getElementById('stage');
+  var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+  /* 先声明，再被 init() 中的 runCounters 使用（否则 var 提升但赋值未执行 → undefined） */
+  var counterFrames = [];
+
+  /* ---------- 无障碍：三个独立信号 ---------- */
+  var mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
+  var mqTransp = matchMedia('(prefers-reduced-transparency: reduce)');
+  var mqContrast = matchMedia('(prefers-contrast: more)');
+  function syncA11y(){
+    document.documentElement.classList.toggle('a11y-reduce', mqReduce.matches);
+    document.documentElement.classList.toggle('a11y-solid', mqTransp.matches);
+    document.documentElement.classList.toggle('a11y-contrast', mqContrast.matches);
+  }
+  syncA11y();
+  [mqReduce, mqTransp, mqContrast].forEach(function(m){
+    if (m.addEventListener) m.addEventListener('change', syncA11y);
+    else if (m.addListener) m.addListener(syncA11y);
+  });
+
+  /* ---------- 弹簧：从当前值起，始终可中断 ----------
+     Apple 参数：damping ratio 1.0（无回弹）、response ≈ 0.4s
+     这里用半隐式积分，逐帧叠加；新目标只改 target，不重置 value。
+  */
+  function Spring(value, damping, response){
+    this.value = value;
+    this.target = value;
+    this.velocity = 0;
+    this.damping = damping;      // 1.0 临界阻尼
+    this.response = response;    // 秒；越小越快
+  }
+  Spring.prototype.set = function(target, velocity){
+    this.target = target;
+    if (typeof velocity === 'number') this.velocity = velocity; // 速度交接
+  };
+  Spring.prototype.step = function(dt){
+    // 由 response 推出刚度/阻尼（近似：自然频率 ω = 4/response）
+    var omega = 4 / Math.max(0.08, this.response);
+    var zeta  = this.damping;
+    var accel = omega * omega * (this.target - this.value)
+              - 2 * zeta * omega * this.velocity;
+    this.velocity += accel * dt;
+    this.value += this.velocity * dt;
+    if (Math.abs(this.target - this.value) < 0.25 && Math.abs(this.velocity) < 0.6){
+      this.value = this.target; this.velocity = 0;
+      return false; // 静止
     }
+    return true;
+  };
+
+  /* ---------- 全局位移：所有页面一起平移（空间连续，不是各自 opacity） ---------- */
+  var OFFSET = new Spring(0, 1.0, 0.42);
+  var W = 1;
+  function measure(){ W = stage.clientWidth || window.innerWidth || 1; }
+  measure();
+  window.addEventListener('resize', measure, {passive:true});
+
+  var live = false;   // rAF 是否在跑
+  function frame(now){
+    var dt = Math.min(0.032, (now - frame.last)/1000 || 0.016);
+    frame.last = now;
+    var moving = OFFSET.step(dt);
+    // 只动 compositor-friendly 属性：transform / opacity
+    for (var i=0;i<slides.length;i++){
+      var rel = i - idx;
+      var x = (rel * W) + OFFSET.value;
+      var s = slides[i];
+      var dist = Math.abs(x) / W;
+      s.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+      s.style.opacity = String(Math.max(0, 1 - Math.min(1, dist)));
+      // 大位移时稍微透明（apple：大移动物体半透明，减少视觉噪音）
+      s.style.visibility = dist > 1.6 ? 'hidden' : 'visible';
+      s.style.pointerEvents = (i === idx) ? 'auto' : 'none';
+    }
+    if (moving){
+      // 只要还在运动就持续排帧；kick() 已经把 live 置 true，
+      // 这里不能再判断 !live，否则只跑一帧就停（ springs 卡在起点附近）。
+      requestAnimationFrame(frame);
+    } else {
+      live = false;
+      OFFSET.value = 0;
+      // 归零后只留当前页
+      for (var k=0;k<slides.length;k++){
+        var on = (k === idx);
+        slides[k].style.transform = on
+          ? 'translate3d(0,0,0)'
+          : 'translate3d(' + ((k-idx)*W) + 'px,0,0)';
+        slides[k].style.opacity = on ? '1' : '0';
+        slides[k].style.visibility = on ? 'visible' : 'hidden';
+        slides[k].style.pointerEvents = on ? 'auto' : 'none';
+      }
+    }
+  }
+  function kick(){
+    if (!live){ live = true; frame.last = performance.now(); requestAnimationFrame(frame); }
+  }
+
+  /* ---------- 当前页 ---------- */
+  var idx = 0;
+  (function init(){
+    var m = /^#(\d+)$/.exec(location.hash || '');
+    idx = m ? Math.max(0, Math.min(slides.length-1, parseInt(m[1],10)-1)) : 0;
+    for (var i=0;i<slides.length;i++){
+      slides[i].style.transform = (i===idx)
+        ? 'translate3d(0,0,0)' : 'translate3d(' + ((i-idx)*W) + 'px,0,0)';
+      slides[i].style.opacity = (i===idx) ? '1' : '0';
+      slides[i].style.visibility = (i===idx) ? 'visible' : 'hidden';
+      slides[i].style.pointerEvents = (i===idx) ? 'auto' : 'none';
+      slides[i].classList.toggle('active', i===idx);
+    }
+    updateHud();
+    runCounters(slides[idx]);
+  })();
+
+  function updateHud(){
+    if (pagerEl) pagerEl.textContent = pad(idx+1);
+    if (progEl) progEl.style.width = ((idx+1)/slides.length*100).toFixed(2)+'%';
+  }
+
+  /* 直接落位（无弹簧）：供 hash 直达与浏览器前进/后退使用 */
+  function jumpTo(n){
+    n = Math.max(0, Math.min(slides.length-1, n));
+    idx = n;
+    OFFSET.value = 0; OFFSET.velocity = 0; OFFSET.target = 0;
+    for (var i=0;i<slides.length;i++){
+      var on = (i===idx);
+      slides[i].classList.toggle('active', on);
+      slides[i].style.transform = on ? 'translate3d(0,0,0)'
+        : 'translate3d(' + ((i-idx)*W) + 'px,0,0)';
+      slides[i].style.opacity = on ? '1' : '0';
+      slides[i].style.visibility = on ? 'visible' : 'hidden';
+      slides[i].style.pointerEvents = on ? 'auto' : 'none';
+    }
+    updateHud(); runCounters(slides[idx]);
+  }
+
+  /* hash 直达 / 前进后退。goTo 用的是 replaceState，不触发 hashchange，故不会自激。 */
+  function onRoute(){
+    var m = /^#(\d+)$/.exec(location.hash || '');
+    if (!m) return;
+    var n = Math.max(0, Math.min(slides.length-1, parseInt(m[1],10)-1));
+    if (n !== idx) jumpTo(n);
+  }
+  window.addEventListener('hashchange', onRoute);
+  window.addEventListener('popstate', onRoute);
+
+  /* ---------- 数字计数（保留但可中断） ---------- */
+  function cancelCounters(){ counterFrames.forEach(cancelAnimationFrame); counterFrames = []; }
+  function runCounters(sl){
+    cancelCounters();
+    if (!sl) return;
+    var reduce = mqReduce.matches;
     sl.querySelectorAll('[data-count]').forEach(function(el){
       var target = parseFloat(el.getAttribute('data-count'));
       var suffix = el.getAttribute('data-suffix') || '';
-      var t0 = null, dur = 1100, last = null;
+      if (reduce){
+        el.textContent = target + suffix;
+        return;
+      }
+      var t0 = null, dur = 900, last = null;
       el.textContent = '0' + suffix;
       function step(ts){
         if (t0 === null) t0 = ts;
         var p = Math.min((ts - t0)/dur, 1);
         var e = 1 - Math.pow(2, -10*p);
-        var v = target * e;
-        var out = target % 1 !== 0 ? v.toFixed(2) : Math.round(v);
+        var out = (target % 1 !== 0) ? (target*e).toFixed(2) : Math.round(target*e);
         if (out !== last){ el.textContent = out + suffix; last = out; }
-        if (p < 1) requestAnimationFrame(step);
-        else el.textContent = (target % 1 !== 0 ? target.toFixed(2) : target) + suffix;
+        if (p < 1) counterFrames.push(requestAnimationFrame(step));
+        else el.textContent = target + suffix;
       }
-      requestAnimationFrame(step);
+      counterFrames.push(requestAnimationFrame(step));
     });
     sl.querySelectorAll('.bar i[data-w]').forEach(function(el){
-      setTimeout(function(){ el.style.width = el.getAttribute('data-w') + '%'; }, 260);
+      el.style.width = '0%';
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ el.style.width = el.getAttribute('data-w') + '%'; });
+      });
     });
   }
 
-  function show(n){
+  /* ---------- 换页：改目标即可，永不锁输入 ---------- */
+  function goTo(n, velocity){
     n = Math.max(0, Math.min(slides.length-1, n));
-    if(n === idx && slides[n].classList.contains('active')) return;
-    if(lock) return;
-    lock = true;
-    slides.forEach(function(s,i){ s.classList.toggle('active', i===n); });
+    var delta = n - idx;
+    if (delta === 0 && OFFSET.target === 0) return;
+    /* reduced motion：直接落位，不做弹簧位移（技能 §14：
+       用静态切换替代 slide/spring，保留透明度变化帮助理解） */
+    if (mqReduce.matches){
+      idx = n;
+      slides.forEach(function(s,i){
+        s.classList.toggle('active', i===idx);
+        s.style.transform = i===idx ? 'translate3d(0,0,0)' : 'translate3d('+((i-idx)*W)+'px,0,0)';
+        s.style.opacity = i===idx ? '1' : '0';
+        s.style.visibility = i===idx ? 'visible' : 'hidden';
+        s.style.pointerEvents = i===idx ? 'auto' : 'none';
+      });
+      OFFSET.value = 0; OFFSET.velocity = 0; OFFSET.target = 0;
+      updateHud(); runCounters(slides[idx]);
+      try{ history.replaceState(null,'','#'+(idx+1)); }catch(e){}
+      return;
+    }
+    /* 关键：idx 变化时坐标系原点跟着移动一个页宽。
+       拖拽到 dx=-200 后提交下一页：新页当前在 W-200，必须让它从 W-200 滑到 0，
+       所以 OFFSET 要先加 W（而不是保持 -200）。后退则减 W。 */
+    OFFSET.value += delta * W;
     idx = n;
-    if(pagerEl) pagerEl.textContent = pad(n+1);
-    if(progEl) progEl.style.width = ((n+1)/slides.length*100).toFixed(2)+'%';
-    runCounters(slides[n]);
-    setTimeout(function(){ lock = false; }, 480);
-    try{ history.replaceState(null,'','#'+(n+1)); }catch(e){}
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    OFFSET.set(0, velocity || 0);   // 从当前 presentation 值回到 0
+    kick();
+    updateHud();
+    runCounters(slides[idx]);
+    try{ history.replaceState(null,'','#'+(idx+1)); }catch(e){}
   }
-  function next(){ show(idx+1); }
-  function prev(){ show(idx-1); }
+  function next(v){ goTo(idx+1, v); }
+  function prev(v){ goTo(idx-1, v); }
 
+  /* ---------- 动量投影：project(v) = (v/1000)·d/(1-d) ---------- */
+  function project(v, d){
+    d = d || 0.998;
+    return (v/1000) * d / (1 - d);
+  }
+
+  /* ---------- 指针：1:1 跟踪 + 速度历史 +  rubber-band ---------- */
+  var drag = null;
+  var DRAG_THRESHOLD = 10;   // 迟滞：先判方向再提交
+
+  stage.addEventListener('pointerdown', function(e){
+    if (e.target.closest('button, .player, a, input')) return;
+    if (drag) return;
+    drag = {
+      id: e.pointerId,
+      x0: e.clientX, y0: e.clientY,
+      lastX: e.clientX, lastT: performance.now(),
+      v: 0, committed: false, axis: null,
+      time: performance.now()
+    };
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    // 即时反馈：按下时给一个极轻的压感（pointer-down 而非 click）
+    stage.classList.add('pressed');
+  }, {passive:true});
+
+  stage.addEventListener('pointermove', function(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x0;
+    var dy = e.clientY - drag.y0;
+    var now = performance.now();
+    var dt = Math.max(1, now - drag.lastT);
+    drag.v = drag.v * 0.7 + ((e.clientX - drag.lastX)/dt*1000) * 0.3;
+    drag.lastX = e.clientX; drag.lastT = now;
+
+    if (!drag.committed){
+      if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.axis === 'x') drag.committed = true;
+      else { drag = null; stage.classList.remove('pressed'); return; } // 纵交给页面滚动
+    }
+
+    // 1:1 跟随手指；边界处按 rubber-band 递减
+    var raw = dx;
+    var atEdge = (idx === 0 && raw > 0) || (idx === slides.length-1 && raw < 0);
+    var moved = atEdge ? rubberband(Math.abs(raw), W) * (raw>0?1:-1) : raw;
+    OFFSET.set(moved, 0);          // 直接改 presentation，不启动弹簧
+    // 立即重绘（保证 1:1，不等 rAF 的下一次）
+    OFFSET.value = moved;
+    paintImmediately();
+  }, {passive:true});
+
+  function rubberband(overshoot, dimension, c){
+    c = c || 0.55;
+    return (overshoot * dimension * c) / (dimension + c * Math.abs(overshoot));
+  }
+
+  function paintImmediately(){
+    for (var i=0;i<slides.length;i++){
+      var x = (i-idx)*W + OFFSET.value;
+      var dist = Math.abs(x)/W;
+      slides[i].style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+      slides[i].style.opacity = String(Math.max(0, 1 - Math.min(1, dist)));
+      slides[i].style.visibility = dist > 1.6 ? 'hidden' : 'visible';
+    }
+  }
+
+  stage.addEventListener('pointerup', function(e){
+    stage.classList.remove('pressed');
+    if (!drag || e.pointerId !== drag.id) return;
+    try{ stage.releasePointerCapture(e.pointerId); }catch(err){}
+    var d = drag; drag = null;
+    if (!d.committed) return;
+
+    // 用释放瞬间的速度投影落点，而不是只看位移
+    var projected = OFFSET.value + project(d.v);
+    var dir = projected < -W*0.18 ? 1 : (projected > W*0.18 ? -1 : 0);
+    var v = d.v;   // 速度交接：弹簧继承手指速度
+    if (dir === 1 && idx < slides.length-1) next(v);
+    else if (dir === -1 && idx > 0) prev(v);
+    else goTo(idx, v);   // 回弹，速度也交接
+  }, {passive:true});
+
+  stage.addEventListener('pointercancel', function(e){
+    stage.classList.remove('pressed');
+    if (drag && e.pointerId === drag.id){ drag = null; goTo(idx, 0); }
+  }, {passive:true});
+
+  /* ---------- 键盘：无锁，快速连按安全 ---------- */
   document.addEventListener('keydown', function(e){
     var k = e.key;
-    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){ e.preventDefault(); next(); }
-    else if(k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); prev(); }
-    else if(k==='Home'){ show(0); }
-    else if(k==='End'){ show(slides.length-1); }
+    if (k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){ e.preventDefault(); next(); }
+    else if (k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); prev(); }
+    else if (k==='Home'){ goTo(0); }
+    else if (k==='End'){ goTo(slides.length-1); }
   });
 
-  document.getElementById('stage').addEventListener('click', function(e){
-    if(e.target.closest('button')) return;
-    next();
-  });
-
-  var wheelLock = false;
+  /* ---------- 滚轮：累积量 + 速度，不锁  ---------- */
+  var wheelAcc = 0, wheelT = 0, wheelV = 0;
   document.addEventListener('wheel', function(e){
-    if(wheelLock) return;
-    if(Math.abs(e.deltaY) < 12) return;
-    wheelLock = true;
-    if(e.deltaY > 0) next(); else prev();
-    setTimeout(function(){ wheelLock = false; }, 300);
-  }, { passive:true });
+    if (e.target.closest('.player')) return;
+    wheelAcc += e.deltaY;
+    var now = performance.now();
+    var dt = Math.max(1, now - wheelT);
+    wheelT = now;
+    wheelV = wheelV * 0.6 + (e.deltaY/dt*1000) * 0.4;
+    if (Math.abs(wheelAcc) > 50){
+      if (wheelAcc > 0) next(-Math.min(1200, Math.abs(wheelV)));
+      else prev(Math.min(1200, Math.abs(wheelV)));
+      wheelAcc = 0;
+    }
+  }, {passive:true});
 
-  var tx=0, ty=0, tt=0, track=false;
-  var stage = document.getElementById('stage');
-  stage.addEventListener('touchstart', function(e){
-    if(e.touches.length!==1){ track=false; return; }
-    var t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); track=true;
-  }, { passive:true });
-  stage.addEventListener('touchend', function(e){
-    if(!track) return; track=false;
-    var t=e.changedTouches && e.changedTouches[0]; if(!t) return;
-    var dx=t.clientX-tx, dy=t.clientY-ty, dt=Date.now()-tt;
-    if(Math.abs(dy)>Math.abs(dx)) return;
-    if(!(Math.abs(dx)>34 && dt<320) && Math.abs(dx)<=62) return;
-    if(dx<0) next(); else prev();
-  });
-
-  document.getElementById('back').addEventListener('click', function(){
+  /* ---------- 返回选择 ---------- */
+  var back = document.getElementById('back');
+  if (back) back.addEventListener('click', function(){
     try{ parent.postMessage({type:'deck-exit'}, '*'); }catch(e){}
   });
 
-  /* ---------- 剪辑片播放器 ---------- */
+  /* ---------- 播放器（保持，但事件不冒泡到拖拽） ---------- */
   (function(){
     var box = document.getElementById('vidPlayer');
     var vid = document.getElementById('vid');
     if (!box || !vid) return;
     var bar = document.getElementById('vidBar');
-    var tc = document.getElementById('vidTc');
+    var tc  = document.getElementById('vidTc');
     function p2(n){ return (n<10?'0':'')+n; }
     function ts(sec){ if(!isFinite(sec)) sec=0; return '00:'+p2(Math.floor(sec)); }
     function paint(){
@@ -635,13 +911,17 @@ b{font-weight:700;color:var(--ink)}
       bar.style.width = (d ? (vid.currentTime/d*100) : 0).toFixed(2)+'%';
       tc.textContent = ts(vid.currentTime)+' / '+ts(d);
     }
-    function toggle(){ if (vid.paused) { var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); } else vid.pause(); }
+    function toggle(){
+      if (vid.paused){ var p = vid.play(); if (p && p.catch) p.catch(function(){}); }
+      else vid.pause();
+    }
     box.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
     box.addEventListener('keydown', function(e){
-      if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); toggle(); }
+      if (e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); toggle(); }
     });
-    vid.addEventListener('loadedmetadata', paint);
-    vid.addEventListener('timeupdate', paint);
+    ['loadedmetadata','timeupdate'].forEach(function(ev){
+      vid.addEventListener(ev, paint);
+    });
     vid.addEventListener('play', function(){ box.classList.add('playing'); box.setAttribute('aria-pressed','true'); });
     vid.addEventListener('pause', function(){ box.classList.remove('playing'); box.setAttribute('aria-pressed','false'); });
     vid.addEventListener('waiting', function(){ box.classList.add('buffering'); });
@@ -651,18 +931,11 @@ b{font-weight:700;color:var(--ink)}
     var sl = box.closest('.slide');
     if (sl) new MutationObserver(function(){
       if (!sl.classList.contains('active') && !vid.paused) vid.pause();
-    }).observe(sl, { attributes:true, attributeFilter:['class'] });
+    }).observe(sl, {attributes:true, attributeFilter:['class']});
     paint();
   })();
-
-  var m = /^#(\d+)$/.exec(location.hash||'');
-  var start = m ? Math.max(0, Math.min(slides.length-1, parseInt(m[1],10)-1)) : 0;
-  slides[start].classList.add('active');
-  idx = start;
-  if(pagerEl) pagerEl.textContent = pad(start+1);
-  if(progEl) progEl.style.width = ((start+1)/slides.length*100).toFixed(2)+'%';
-  runCounters(slides[start]);
 })();
+
 </script>
 </body>
 </html>
