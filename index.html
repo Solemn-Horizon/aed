@@ -830,7 +830,14 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
    铺在卡片行下方；卡片上读到的是同一条渐变的亮暗，而不是各自的色相。
    图层：#bg(0) → #bgMask(1) → #glassLight(1) → #scenes(2)
    ------------------------------------------------------------ */
-#liquidAmbient i{opacity:.22!important;filter:blur(90px)!important}
+/* 不再用 filter:blur() —— 40vw 大小的元素挂 90px 高斯模糊，
+   软件合成下每帧都要重做，是整页掉帧的主因之一。
+   径向渐变本身就是柔和衰减，观感几乎一致、成本接近 0。 */
+#liquidAmbient i{opacity:.26!important;filter:none!important;
+  background:radial-gradient(closest-side,rgba(255,92,138,.9),rgba(255,92,138,0))!important}
+#liquidAmbient i:nth-child(2){background:radial-gradient(closest-side,rgba(123,140,255,.85),rgba(123,140,255,0))!important}
+#liquidAmbient i:nth-child(3){background:radial-gradient(closest-side,rgba(48,208,196,.8),rgba(48,208,196,0))!important}
+#liquidAmbient i:nth-child(4){background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0))!important}
 
 #glassLight{
   position:fixed;left:0;right:0;top:0;height:100%;z-index:1;
@@ -838,19 +845,24 @@ html.lite .hud .dot,html.lite .home .card .num,html.lite .home h1{animation:none
   transition:opacity .9s var(--ease);
 }
 body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
+/* 同上：光本身是径向渐变，不需要再叠高斯模糊 */
 #glassLight i{
-  position:absolute;border-radius:50%;filter:blur(80px);
+  position:absolute;border-radius:50%;filter:none;
   will-change:transform;opacity:1;
 }
 /* ① 暗场：卡片行背后先压一层柔和的暗，让玻璃背后的景本身是安静的。
    这一步比继续加厚玻璃更有效 —— 苹果的材质能看起来干净，
    一半功劳在它背后的画面本来就是被压下去的。 */
 #glassLight i:nth-child(1){
-  /* 均匀一条，靠 blur 做柔边：径向渐变会让卡组两端又透出网线 */
-  width:124vw;height:56vh;min-height:400px;left:-12vw;top:33vh;
-  border-radius:44px;opacity:1;
-  background:rgba(5,6,10,.78);
-  filter:blur(48px);
+  /* 柔边改用两层线性渐变实现（横 + 纵），不再靠 48px 模糊。
+     124vw 宽的元素做高斯模糊，成本极高；渐变边缘效果等价。 */
+  width:100vw;height:58vh;min-height:420px;left:0;top:32vh;
+  border-radius:0;opacity:1;
+  background:
+    linear-gradient(90deg,rgba(5,6,10,0) 0%,rgba(5,6,10,.58) 12%,
+      rgba(5,6,10,.58) 88%,rgba(5,6,10,0) 100%),
+    linear-gradient(180deg,rgba(5,6,10,0) 0%,rgba(5,6,10,.42) 30%,
+      rgba(5,6,10,.42) 70%,rgba(5,6,10,0) 100%);
 }
 /* ② 主光：一片很宽的冷白，压在暗场之上 */
 #glassLight i:nth-child(2){
@@ -989,7 +1001,7 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
    ============================================================ */
 
 /* 场景本体：默认原点居中；被点卡片的位置由 JS 写 --ox/--oy 覆盖 */
-#scenes > .scene{transform-origin:var(--ox,50%) var(--oy,50%);will-change:transform,opacity}
+#scenes > .scene{transform-origin:var(--ox,50%) var(--oy,50%)}\n/* will-change 只在转场期间挂上：常驻 5 个全屏层会白占显存，反而拖慢栅格化 */\nbody[data-cam] #scenes > .scene{will-change:transform,opacity}
 
 /* —— 推入：镜头飞进被点的卡片 ——
    分段缓动：起步就要有速度，不能像 ease-in 那样前 200ms 几乎不动。
@@ -999,7 +1011,7 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
        animation-timing-function:cubic-bezier(.45,0,.55,.9)}
   55% {opacity:.82;transform:scale(1.26);
        animation-timing-function:cubic-bezier(.5,0,.9,.35)}
-  100%{opacity:0;transform:scale(1.88)}
+  100%{opacity:0;transform:scale(1.62)}
 }
 /* —— 抵达：从稍微"过近"的位置回落并合焦 ——
    前 24% 保持透明，先让"推入"被看见；
@@ -1063,7 +1075,7 @@ body[data-cam] #scenes > .scene.on .home{
   position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;
   background:radial-gradient(ellipse 58% 52% at var(--fx,50%) var(--fy,45%),
     rgba(214,224,255,.30) 0%,rgba(255,120,170,.11) 42%,rgba(0,0,0,0) 72%);
-  mix-blend-mode:screen;
+  /* 不用 mix-blend-mode:screen —— 全屏混合层叠在 iframe 上，\n     某些显卡驱动会强制每帧读回背景，是转场卡顿的常见来源。\n     改成普通 alpha 之后肉眼几乎无差。 */
 }
 body.cam-flash #camFlash{animation:camFlash 1.15s cubic-bezier(.33,0,.3,1) both}
 @keyframes camFlash{0%{opacity:0}34%{opacity:.55}100%{opacity:0}}
@@ -1746,7 +1758,7 @@ document.addEventListener('keydown',function(e){
     bgTimer   =setTimeout(function(){ document.body.removeAttribute('data-bgmove'); },1750);
 
     /* 降载窗口覆盖整个转场（1.3s）+ 一点余量，之后再恢复满帧 */
-    bgQuality('low');
+    bgQuality('off');   /* 冻结背景画布：转场期间画布成本≈0 */
     bgqTimer=setTimeout(function(){ bgQuality('high'); },1500);
 
     window.__camDiag.hooked = true;
