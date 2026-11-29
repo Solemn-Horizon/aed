@@ -846,11 +846,11 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
    这一步比继续加厚玻璃更有效 —— 苹果的材质能看起来干净，
    一半功劳在它背后的画面本来就是被压下去的。 */
 #glassLight i:nth-child(1){
-  width:118vw;height:52vh;min-height:380px;left:-9vw;top:36vh;
-  border-radius:32px;opacity:1;
-  background:radial-gradient(58% 100% at 50% 50%,
-    rgba(5,6,10,.88) 0%,rgba(5,6,10,.74) 48%,rgba(5,6,10,0) 80%);
-  filter:blur(30px);
+  /* 均匀一条，靠 blur 做柔边：径向渐变会让卡组两端又透出网线 */
+  width:124vw;height:56vh;min-height:400px;left:-12vw;top:33vh;
+  border-radius:44px;opacity:1;
+  background:rgba(5,6,10,.78);
+  filter:blur(48px);
 }
 /* ② 主光：一片很宽的冷白，压在暗场之上 */
 #glassLight i:nth-child(2){
