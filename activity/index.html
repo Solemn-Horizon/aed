@@ -1254,5 +1254,37 @@ b{font-weight:700;color:var(--ink)}
   },{passive:true});
 })();
 </script>
+
+<!--==ACT-CLICK==-->
+<script>
+/* 点击换页：空白处单击 → 下一页（等价于按 → 键） */
+(function(){
+  var THRESH = 8;            /* 小于这个位移仍算点击，大于是拖拽 */
+  var downX = 0, downY = 0, moved = false;
+
+  document.addEventListener('pointerdown', function(e){
+    downX = e.clientX; downY = e.clientY; moved = false;
+  }, true);
+
+  document.addEventListener('pointermove', function(e){
+    if (moved) return;
+    if (Math.abs(e.clientX - downX) > THRESH || Math.abs(e.clientY - downY) > THRESH) moved = true;
+  }, true);
+
+  document.addEventListener('click', function(e){
+    if (moved) return;                       /* 刚拖过，不是点击 */
+    var t = e.target;
+    if (!t || !t.closest) return;
+    /* 播放器、返回、链接与表单控件都不抢 */
+    if (t.closest('.player, #vidPlayer, #back, a, button, input, textarea, select, label, video')) return;
+    var ev = new KeyboardEvent('keydown', {
+      key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39,
+      bubbles: true, cancelable: true
+    });
+    document.dispatchEvent(ev);
+  }, false);
+})();
+</script>
+<!--==ACT-CLICK-END==-->
 </body>
 </html>
