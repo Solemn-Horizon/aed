@@ -3697,15 +3697,17 @@ html,body{
 @keyframes lgIris{to{--lg-ang:360deg}}
 
 /* ---------- 1b. 边缘透镜：真正让玻璃"厚"起来的一层 ----------
-   做法：一条贴着边框的环（外层 square 用 mask 挖空成环），
-   环内单独再跑一次 backdrop-filter —— 更亮、更饱和、几乎不模糊。
+   做法：一条贴着边框的环（用 mask 把中间挖空），
+   环内单独再跑一次 backdrop-filter —— 更亮、更饱和。
    视觉上等于"边框处玻璃更厚、把背后的光折了一下"。
-   代价只有一个很窄的环面积，比整块再叠一层 filter 便宜得多。 */
+   注意：这里**不加 blur**。环内要取样的是整个卡片的框，
+   带模糊的话每帧都要重做一次全卡卷积；只做 brightness/saturate 便宜一个数量级，
+   而观感几乎一致（背后的光本身已经是模糊的）。 */
 .lg-lens{
   position:absolute;inset:0;z-index:2;pointer-events:none;
   border-radius:inherit;padding:15px;
-  -webkit-backdrop-filter:blur(3px) brightness(1.42) saturate(1.7);
-  backdrop-filter:blur(3px) brightness(1.42) saturate(1.7);
+  -webkit-backdrop-filter:brightness(1.38) saturate(1.65);
+  backdrop-filter:brightness(1.38) saturate(1.65);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
