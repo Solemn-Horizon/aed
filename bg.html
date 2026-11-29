@@ -1602,7 +1602,7 @@ let last = performance.now();
    做法：累计前 90 帧的 drawStage 实际耗时（不含 rAF 调度），
    若平均 > 26ms（即撑不到 ~38fps），降一档并重建资源。
    只降一次，避免抖动。 */
-const QC = { n: 0, sum: 0, done: false };
+const QC = { n: 0, sum: 0, done: false, PG_STEP: 0 };
 /*==BGQ==*/
 /* =========================================================
    转场降载档（由门户 postMessage 控制）
@@ -1636,19 +1636,23 @@ window.__bgQLow = function () { return QLOW; };
   drawStage(dt);
   if (!QC.done) {
     QC.sum += performance.now() - __t0;
-    if (++QC.n >= 90) {
-      QC.done = true;
-      const avg = QC.sum / 90;
-      if (avg > 26) {
-        C.runnerCount = Math.min(C.runnerCount || 96, 48);
-        C.bokeh = Math.min(C.bokeh || 16, 3);
-        C.atmos = 0;
-        DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.62;
+    if (++QC.n >= 60) {
+      const avg = QC.sum / 60;
+      QC.n = 0; QC.sum = 0;
+      if (avg > 22 && QC.PG_STEP < 2) {
+        QC.PG_STEP++;
+        if (QC.PG_STEP === 1) {
+          C.runnerCount = Math.min(C.runnerCount || 96, 56);
+          C.bokeh = 0; C.atmos = 0; C.hazeCount = 0; C.flyerCount = 0;
+          DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.72;
+        } else {
+          C.runnerCount = Math.min(C.runnerCount || 96, 24);
+          C.rimDensity = Math.min(C.rimDensity || 1, 0.35);
+          DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.5;
+        }
         try { resizeStage(); } catch (e) {}
-      } else if (avg > 18) {
-        C.runnerCount = Math.min(C.runnerCount || 96, 72);
-        DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.8;
-        try { resizeStage(); } catch (e) {}
+      } else if (avg <= 15 || QC.PG_STEP >= 2) {
+        QC.done = true;      /* 达标或已降到底，停止评估 */
       }
     }
   }
