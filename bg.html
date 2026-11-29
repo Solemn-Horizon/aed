@@ -1624,6 +1624,12 @@ try {
 } catch (e) {}
 /* 只读探针：方便从父页/调试器确认降载档真的生效 */
 window.__bgQLow = function () { return QLOW; };
+/* 诊断探针：读出降质档位与实际单帧耗时 */
+window.__bgStat = function () {
+  return { off: QOFF, low: QLOW, step: QC.PG_STEP, done: QC.done,
+           dpr: +DPR.toFixed(2), runners: C.runnerCount,
+           avg: +(QC.sum / Math.max(1, QC.n)).toFixed(1) };
+};
 
 /*==BGQ==*/function frame(now) {
   if (QOFF) { last = now; requestAnimationFrame(frame); return; }   /* 冻结：保留最后一帧 */
