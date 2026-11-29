@@ -5766,166 +5766,120 @@ if (stageEl) {
      丝滑：统一 expo-out；运镜去掉全屏 blur（GPU 黑洞）；
      心电图升级为监护仪（网格/发光波形/扫描亮迹/心跳脉冲/BPM）。
      ============================================================ */
-  (function initIntro() {
-    var intro = document.getElementById('intro');
-    var ecg = document.getElementById('introEcg');
-    var outline = document.getElementById('introOutline');
-    var solid = document.getElementById('introSolid');
-    var reflect = document.getElementById('introReflect');
-    var shards = document.getElementById('introShards');
-    var skip = document.getElementById('introSkip');
-    if (!intro || !outline) return;
+  (function initIntro(){
+    var intro=document.getElementById('intro');
+    if(!intro) return;
+    var ecg=document.getElementById('introEcg');
+    var outline=document.getElementById('introOutline');
+    var solid=document.getElementById('introSolid');
+    var reflect=document.getElementById('introReflect');
+    var shards=document.getElementById('introShards');
+    var skip=document.getElementById('introSkip');
+    var stage=document.getElementById('stage');
+    if(!outline) return;
 
-    var TEXT = 'AED Study Group';
-    /* 九色：呼应参考片 C（紫→粉→红）与实拍 AED 红标，
-       保留少量青/黄作节奏点缀，避免整排一个色系过于单调。 */
-    var COLORS = [
-      '#F6E9FF','#C08BFF','#9B6BFF','#E45AD6',
-      '#FF4D92','#FF6B6B','#FFC24D','#7FE3E0','#FF3D8B'
-    ];
-    var chars = TEXT.split('');
-    /* 逐字节奏：与 CSS 时间轴对齐（见第 34 段注释）
-       勾线 0.80s 起、每字 +0.09s；上浮 1.05s 起、每字 +0.09s。
-       15 字最末：勾线 2.06→2.91s，上浮 2.31→2.93s，约 2.95s 定格。 */
-    var STEP = 0.09, DRAW0 = 0.80, RISE0 = 1.05;
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var embedded=(function(){try{return window.self!==window.top;}catch(e){return true;}})();
 
-    /* 三层字，逐字写入颜色与动画 delay 变量 */
-    [outline, solid, reflect].forEach(function (row) {
-      var frag = document.createDocumentFragment();
-      chars.forEach(function (c, i) {
-        var el = document.createElement('span');
-        el.className = 'ch';
-        el.textContent = c === ' ' ? '\u00A0' : c;
-        if (row === solid || row === reflect) {
-          /* 单字内也做斜向渐变：亮色→本色→稍暗，字形自己有体积感，
-             不是一整块纯色（参考片里字母带金属/光感）。 */
-          var c = COLORS[i % COLORS.length];
-          el.style.backgroundImage = 'linear-gradient(135deg,' +
-            '#ffffff' + ' 0%,' + c + ' 42%,' + c + ' 78%,' +
-            'rgba(0,0,0,.28) 100%)';
-          el.style.webkitBackgroundClip = 'text';
-          el.style.backgroundClip = 'text';
-          el.style.webkitTextFillColor = 'transparent';
-          el.style.color = c;   /* 渐变不支持时的兜底 */
+    var TEXT='AED Study Group';
+    var COLORS=['#F6E9FF','#C08BFF','#9B6BFF','#E45AD6',
+                '#FF4D92','#FF6B6B','#FFC24D','#7FE3E0','#FF3D8B'];
+    var chars=TEXT.split('');
+    var STEP=0.09, DRAW0=0.80, RISE0=1.05;
+
+    /* 三层字：轮廓勾勒 → 实心浮起 → 镜像倒影 */
+    [outline,solid,reflect].forEach(function(row){
+      var frag=document.createDocumentFragment();
+      chars.forEach(function(c,k){
+        var el=document.createElement('span');
+        el.className='ch';
+        el.textContent=c===' '?'\u00A0':c;
+        if(row===solid||row===reflect){
+          var col=COLORS[k%COLORS.length];
+          el.style.backgroundImage='linear-gradient(135deg,#ffffff 0%,'+col+
+            ' 42%,'+col+' 78%,rgba(0,0,0,.28) 100%)';
+          el.style.webkitBackgroundClip='text';
+          el.style.backgroundClip='text';
+          el.style.webkitTextFillColor='transparent';
+          el.style.color=col;
         }
-        el.style.setProperty('--d-draw', (DRAW0 + i * STEP).toFixed(2) + 's');
-        el.style.setProperty('--d-rise', (RISE0 + i * STEP).toFixed(2) + 's');
+        el.style.setProperty('--d-draw',(DRAW0+k*STEP).toFixed(2)+'s');
+        el.style.setProperty('--d-rise',(RISE0+k*STEP).toFixed(2)+'s');
         frag.appendChild(el);
       });
       row.appendChild(frag);
     });
-    var total = chars.length;
 
-    /* 彩色碎片：delay 错开 */
-    if (shards) {
-      for (var k = 0; k < 12; k++) {
-        var sd = document.createElement('i');
-        sd.style.background = COLORS[k % COLORS.length];
-        sd.style.left = (10 + Math.random() * 80).toFixed(1) + '%';
-        sd.style.top = (16 + Math.random() * 68).toFixed(1) + '%';
-        sd.style.setProperty('--d-shard', (RISE0 + 0.3 + k * 0.055).toFixed(2) + 's');
+    /* 标准 P-QRS-T 心电波形 */
+    var beat='l60 0 l7 -3 7 1 7 2 5 0 '+
+             'l4 3 5 -12 6 -40 5 58 4 -6 6 -3 '+
+             'l10 -2 12 -6 12 -5 11 2 10 5 9 4 7 2 l33 0 ';
+    var ecgD='M0 80 H50 ';
+    for(var b=0;b<5;b++) ecgD+=beat;
+    ecgD+='H1200';
+    ['introEcgBase','introEcgTrace','introEcgScan'].forEach(function(id){
+      var p=document.getElementById(id); if(p) p.setAttribute('d',ecgD);
+    });
+
+    /* 彩色碎片 */
+    if(shards){
+      for(var k=0;k<12;k++){
+        var sd=document.createElement('i');
+        sd.style.background=COLORS[k%COLORS.length];
+        sd.style.left=(10+Math.random()*80).toFixed(1)+'%';
+        sd.style.top=(16+Math.random()*68).toFixed(1)+'%';
+        sd.style.setProperty('--d-shard',(RISE0+0.3+k*0.055).toFixed(2)+'s');
         shards.appendChild(sd);
       }
     }
 
-    /* 心电图：标准 P-QRS-T 周期。
-       修复"左右高低不平"的三个根因：
-       ① 每周期净 y 位移必须为 0 —— 旧波形每周期 +9，5 周期累积下移 45px，
-          表现为"左边高、右边低"的斜坡；
-       ② 每周期 220 单位 × 5 = 1100，前后各留 50 → 正好 1200，左右留白对称；
-       ③ 主峰落在周期 0.46 处（接近居中），峰高 49 / 谷深 9，上下平衡。 */
-    var beat = 'l60 0 '
-             + 'l7 -3 7 1 7 2 5 0 '
-             + 'l4 3 5 -12 6 -40 5 58 4 -6 6 -3 '
-             + 'l10 -2 12 -6 12 -5 11 2 10 5 9 4 7 2 '
-             + 'l33 0 ';
-    var ecgD = 'M0 80 H50 ';
-    for (var b = 0; b < 5; b++) ecgD += beat;
-    ecgD += 'H1200';
-    ['introEcgBase', 'introEcgTrace', 'introEcgScan'].forEach(function (id) {
-      var p = document.getElementById(id);
-      if (p) p.setAttribute('d', ecgD);
-    });
+    intro.setAttribute('data-phase','idle');
+    var finished=false, cleaned=false;
 
-    var finished = false, started = false;
-    intro.setAttribute('data-phase', 'idle');
+    function cleanup(){
+      if(cleaned) return; cleaned=true;
+      if(intro.parentNode) intro.parentNode.removeChild(intro);
+      if(stage) stage.classList.remove('stage-arrive');
+      document.body.classList.remove('intro-active');
+    }
 
-    function endIntro() {
-      if (finished) return;
-      finished = true;
-      /* 电影运镜衔接：片头推近穿过字母 → P1 从同方向归位。
-         两个画面在同一条运动轨迹上首尾相接，形成一镜到底。 */
-      var stage = document.getElementById('stage');
-      var cleaned = false;
-      function cleanup() {
-        if (cleaned) return;
-        cleaned = true;
-        if (intro.parentNode) intro.parentNode.removeChild(intro);
-        if (stage) stage.classList.remove('stage-arrive');
-      }
-
-      if (stage && !/^#\d+$/.test(location.hash || '') && !reduce) {
+    function endIntro(){
+      if(finished) return; finished=true;
+      /* 运镜衔接：片头推近 → P1 从同方向归位；兜底定时器保证绝不遮挡 */
+      if(stage && !reduce && !embedded){
         intro.classList.add('intro-exit');
         stage.classList.add('stage-arrive');
-        /* 主驱动：动画真正播完时移除（不依赖定时器，节流也不会漏） */
-        intro.addEventListener('animationend', function (e) {
-          if (e.animationName === 'introFlyThrough') cleanup();
+        intro.addEventListener('animationend',function(e){
+          if(e.animationName==='introFlyThrough') cleanup();
         });
-        /* 兜底：动画被跳过/禁用时也要移除，避免片头盖住内容 */
-        setTimeout(cleanup, 1400);
+        setTimeout(cleanup,1300);
       } else {
         intro.classList.add('intro-done');
-        setTimeout(cleanup, 850);
+        setTimeout(cleanup,400);
       }
     }
 
-    /* 启动：只加 .go 类，所有 CSS 动画按各自的 delay 自动开始 */
-    function startIntro() {
-      if (started || finished) return;
-      started = true;
-      intro.setAttribute('data-phase', 'running');
-      intro.classList.add('go');
-      /* 心电图扫出后从 DOM 移除（不挡后续） */
-      setTimeout(function () { if (ecg && ecg.parentNode) ecg.style.display = 'none'; }, 620);
-      /* 兜底落定：末字约 2.93s 完成，3.1s 时强制置为终态。
-         正常情况下此时动画已自然结束，强制值与终态一致，无副作用；
-         若动画被冻结，则保证不会停在半透明/半截线。 */
-      setTimeout(function () { intro.classList.add('intro-landed'); }, 3100);
-      /* 收尾：定格后停 0.9s 让观众看清，再进入运镜衔接。
-         另有 7s 兜底防止任何情况下卡住。 */
-      setTimeout(endIntro, 3900);
-    }
-
-    if (skip) skip.addEventListener('click', function (e) {
-      e.stopPropagation(); endIntro();
-    });
-    intro.addEventListener('click', function (e) {
-      if (e.target !== skip && !skip.contains(e.target)) startIntro();
-    }, { passive: true });
-    document.addEventListener('keydown', function onKey(e) {
-      if (finished) { document.removeEventListener('keydown', onKey); return; }
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
-        e.preventDefault(); e.stopPropagation();
-        if (e.key === 'Escape') endIntro(); else startIntro();
+    /* 可中断：任何点击/按键立即跳过 */
+    if(skip) skip.addEventListener('click',function(e){e.stopPropagation();endIntro();});
+    intro.addEventListener('pointerdown',function(e){endIntro();},{passive:true});
+    document.addEventListener('keydown',function(e){
+      if(finished) return;
+      if(e.key===' '||e.key==='Enter'||e.key==='Escape'||e.key==='ArrowRight'){
+        e.preventDefault();endIntro();
       }
-    }, true);
+    },true);
 
-    /* 是否被嵌入 iframe（主界面的演示容器）。
-       嵌入时用户看不到"点击任意处开始"的引导，片头会一直停在待机黑屏，
-       所以嵌入场景直接跳过片头；独立打开时保留完整片头。 */
-    var EMBEDDED = (function () {
-      try { return window.self !== window.top; } catch (e) { return true; }
-    })();
-
-    /* 直达链接 / 减弱动效 / 嵌入：直接落定到终态，不播放动画 */
-    if (/^#\d+$/.test(location.hash || '') || reduce || EMBEDDED) {
-      started = true;
-      intro.setAttribute('data-phase', 'running');
-      intro.classList.add('intro-landed');
-      if (ecg) ecg.style.display = 'none';
-      if (reduce) setTimeout(endIntro, 1600);
-      else endIntro();
+    if(reduce||embedded){
+      endIntro();
+      return;
     }
+
+    /* 自动播放 + 无条件兜底：这是修复的关键。
+       不再依赖 location.hash 或用户点击 —— 两者都可能是空/失效。 */
+    intro.setAttribute('data-phase','running');
+    intro.classList.add('go');
+    document.body.classList.add('intro-active');
+    setTimeout(endIntro,3900);
   })();
 
   /* ---------- URL 定位：index.html#7 直达第 7 页，便于分享与验收 ---------- */
