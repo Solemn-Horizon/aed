@@ -1611,19 +1611,22 @@ const QC = { n: 0, sum: 0, done: false };
    那一下本身就是一次卡顿；跳帧则完全不碰资源，瞬时生效。
    跳过帧时不更新 last，下一帧的 dt 自然按两帧时长算，动画速度不变。
    ========================================================= */
-let QLOW = false, QTOG = 0, QSKIP_N = 0;
+let QLOW = false, QOFF = false, QTOG = 0, QSKIP_N = 0;
 try {
   window.addEventListener('message', function (e) {
     const d = e.data;
     if (!d || d.type !== 'bg-quality') return;
-    const low = (d.level === 'low');
-    if (low !== QLOW) { QLOW = low; QTOG = 0; QSKIP_N = 0; }
+    if (d.level === 'off') { QOFF = true; QLOW = false; }
+    else if (d.level === 'low') { QOFF = false; QLOW = true; }
+    else { QOFF = false; QLOW = false; }
+    QTOG = 0; QSKIP_N = 0;
   });
 } catch (e) {}
 /* 只读探针：方便从父页/调试器确认降载档真的生效 */
 window.__bgQLow = function () { return QLOW; };
 
 /*==BGQ==*/function frame(now) {
+  if (QOFF) { last = now; requestAnimationFrame(frame); return; }   /* 冻结：保留最后一帧 */
   if (QLOW) {
     QSKIP_N++;
     if (QSKIP_N & 1) { requestAnimationFrame(frame); return; }   /* 隔帧渲染 */
