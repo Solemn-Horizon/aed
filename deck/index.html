@@ -4044,12 +4044,14 @@ body[data-form="form-card"] #deckDock .sep{background:rgba(18,18,28,.10)}
 a.card { display: block; text-decoration: none; color: inherit; text-align: left; }
 a.card:focus-visible { outline: 2px solid rgba(150,190,255,.85); outline-offset: 3px; }
 
-/* —— 按压反馈：按下即响应，不等松开（Apple：反馈发生在 pointer-down） —— */
-.card:active,
-[data-deck]:active,
-#globalBack:active, #back:active,
-.lg-btn:active, .lg-seg button:active {
-  transform: translateY(-4px) scale(.985) !important;
+/* —— 按压反馈：按下即响应，不等松开（Apple：反馈发生在 pointer-down） ——
+   选择器要比 .menu .card:hover 更具体，否则按下时的缩放会被悬停位移吃掉 */
+body .menu > .card:active,
+body .card[data-go]:active,
+body [data-deck]:active,
+body #globalBack:active, body #back:active,
+body .lg-btn:active, body .lg-seg button:active {
+  transform: translateY(-4px) scale(.984) !important;
   transition-duration: 90ms !important;
 }
 
