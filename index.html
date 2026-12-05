@@ -274,7 +274,9 @@ html.lite .codecrain{display:none}
 /* ---------- 演示：iframe 全屏无缝 ---------- */
 .demo-frame{position:fixed;inset:0;z-index:4;width:100%;height:100%;border:0;
   opacity:0;visibility:hidden;transition:opacity .9s var(--ease),visibility .9s}
-.demo-frame.on{opacity:1 !important;visibility:visible !important;transition:none !important}
+.demo-frame.on{opacity:1 !important;visibility:visible !important;
+  /* 交叉溶解：与选择页淡出重叠，不再整块瞬间出现 */
+  transition:opacity .62s var(--ease) !important}
 #demoExit{position:fixed;right:clamp(16px,2.4vw,36px);top:clamp(16px,2.4vh,32px);
   z-index:9;pointer-events:none;opacity:0 !important}
 body #demoExit.on{pointer-events:auto;opacity:1 !important;transition:none !important}
@@ -368,11 +370,20 @@ body.in-demo .hud,
 body.in-demo .ribbon,
 body.in-demo .dust,
 body.in-demo .codecrain,
-body.in-demo #bg,
-body.in-demo #veil{opacity:0 !important;pointer-events:none}
+body.in-demo #veil{opacity:0 !important;pointer-events:none;
+  transition:opacity .5s var(--ease) !important}
 /* 演示态直接卸载背景 iframe（display:none）：双 iframe 同时跑引擎会抢帧，
    演示是主角，背景此时无意义。 */
-body.in-demo #bg,body.in-demo #bgMask{display:none !important}
+/* 背景延迟卸载：等 iframe 完全不透明（900ms）后再淡出并卸载。
+   若让它随 .in-demo 立刻淡出，选择页会在 iframe 出现前的那 200ms 里
+   落在纯黑底上 —— 那正是"衔接不顺"的观感来源。 */
+body.in-demo.bg-off #bg,body.in-demo.bg-off #bgMask{
+  opacity:0 !important;
+  transition:opacity .35s var(--ease) !important;
+  animation:none !important;
+}
+body.in-demo.bg-off #bg,body.in-demo.bg-off #bgMask{visibility:hidden}
+body.in-demo.bg-off #bg{transition:opacity .35s var(--ease),visibility 0s .35s !important}
 body.in-demo #demoFrame{z-index:8}
 body.in-demo #demoExit{z-index:10;right:clamp(18px,2.6vw,40px);
   top:clamp(18px,2.6vh,34px)}
@@ -1005,46 +1016,37 @@ body.in-demo #glassLight,body.in-map #glassLight{opacity:0}
 /* will-change 只在转场期间挂上：常驻 5 个全屏层会白占显存，反而拖慢栅格化 */
 body[data-cam] #scenes > .scene{will-change:transform,opacity}
 
-/* —— 离开页：只淡出 ——
-   不再整体缩放：整屏缩放要按新比例重画整层，是掉帧的主要来源。 */
+/* —— 离开页：轻推 + 淡出 ——
+   只放大 6%（不是 62%）：文字几乎不变形，但方向感明确，读起来是"镜头往前走了一步"。
+   transform-origin 落在被点卡片的中心（--ox/--oy 由 JS 写入）。 */
 @keyframes camFadeOut{
-  0%  {opacity:1}
-  100%{opacity:0}
+  0%  {opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.06)}
 }
-/* —— 目标页：极小幅度回落（1.045 → 1），栅格化代价可忽略 —— */
+/* —— 目标页：交叉溶解 ——
+   关键：不再"等上一页完全消失才出现"。
+   上一页 0→0.55s 淡出，本页 0.18s 就开始浮起，两段重叠 = 溶解，不是硬切。
+   缩放只有 1.012（几乎不可见），只为避免"平面贴图感"。 */
 @keyframes camSettleIn{
-  0%  {opacity:0;transform:scale(1.045) translate3d(0,.8%,0)}
-  58% {opacity:0}
-  78% {opacity:1}
+  0%  {opacity:0;transform:scale(1.012) translate3d(0,.3%,0)}
+  18% {opacity:0}
+  52% {opacity:1}
   100%{opacity:1;transform:scale(1) translate3d(0,0,0)}
 }
 
-/* 被点卡片的克隆体：从原位置放大到铺满视口 —— 真正"钻进这张卡" */
-.cam-clone{
-  position:fixed;z-index:9;margin:0;pointer-events:none;
-  transform-origin:50% 50%;border-radius:24px;
-  /* 卡片本身带入场动画（translateY + scale），动画优先级高于内联 transform，
-     克隆体必须先把动画关掉，否则放大指令会被入场动画吃掉。 */
-  animation:none!important;
-  transition:transform .55s cubic-bezier(.22,1,.26,1),
-             opacity .30s ease-in,
-             border-radius .55s cubic-bezier(.22,1,.26,1);
-  will-change:transform,opacity;
-}
-/* 首帧先关掉过渡，避免和"插入 DOM"同一帧被合并成无动画 */
-.cam-clone.cam-clone-init{transition:none}
+
 
 body[data-cam="dolly"] #scenes > .scene.on{
-  animation:camSettleIn 1.05s linear both;
+  animation:camSettleIn .98s cubic-bezier(.22,.61,.36,1) both;
 }
 body[data-cam="dolly"] #scenes > .scene.leaving{
-  animation:camFadeOut .45s ease-out both;
+  animation:camFadeOut .55s cubic-bezier(.4,0,.6,1) both;
 }
 body[data-cam="pull"] #scenes > .scene.on{
-  animation:camSettleIn 1.05s linear both;
+  animation:camSettleIn .98s cubic-bezier(.22,.61,.36,1) both;
 }
 body[data-cam="pull"] #scenes > .scene.leaving{
-  animation:camFadeOut .42s ease-out both;
+  animation:camFadeOut .52s cubic-bezier(.4,0,.6,1) both;
 }
 body[data-cam] #scenes > .scene.on .sheet,
 body[data-cam] #scenes > .scene.on .home{
@@ -1470,6 +1472,10 @@ var scenes={
 var demoFrame=document.getElementById('demoFrame');
 var demoExit=document.getElementById('demoExit');
 var current='home', busy=false, suppressHash=false;
+/* 演示转场用的两个定时器（背景延迟卸载 / 选择页延迟收起）。
+   必须在这里声明 —— 之前漏了，setScene 一进入演示就抛 ReferenceError，
+   后续所有逻辑（包括退出按钮）全部断掉。 */
+var bgOffTimer=null, pickHideTimer=null;
 
 function setScene(name){
   if(busy || name===current) return;
@@ -1477,12 +1483,20 @@ function setScene(name){
   var from=scenes[current], to=scenes[name];
   /* 退出演示 / 地图 */
   if(current==='demo'){
-    demoFrame.classList.remove('on');
+    clearTimeout(bgOffTimer); clearTimeout(pickHideTimer);
+    var pk=scenes['demoPick'];
+    if(pk){ pk.classList.remove('leaving'); if(name==='demoPick') pk.classList.add('on'); }
+    document.body.classList.remove('bg-off');   /* 先恢复背景层，再淡出 iframe */
+    demoFrame.classList.remove('on');           /* 自带 .9s 淡出 */
     demoExit.classList.remove('on');
     demoExit.style.opacity='0'; demoExit.style.pointerEvents='none';
   }
   if(current==='map'){resetMap()}
-  if(from){from.classList.remove('on');from.classList.add('leaving')}
+  /* 进入演示时不淡出选择页：iframe 是 z-index 8 的全屏层，
+     让它直接盖上来就是最干净的交接。两边同时淡出会造成亮度塌陷（实测+450ms 全黑）。 */
+  if(!(name==='demo' && from)){
+    if(from){from.classList.remove('on');from.classList.add('leaving')}
+  }
   if(to){to.classList.remove('leaving');to.classList.add('on')}
   current=name;
 
@@ -1512,10 +1526,20 @@ function setScene(name){
   /* 演示：延迟加载 iframe，避免首屏多一个 271KB 文档 */
   if(name==='demo'){
     /* src 已由 playDeck 选定（主汇报 / 活动汇报），此处不再覆盖 */
+    /* 420ms：选择页此时已淡出大半，iframe 开始淡入 —— 两段重叠成交叉溶解。
+       原 640ms 是"等它全淡完再出现"，中间会露出空档。 */
     setTimeout(function(){
       demoFrame.classList.add('on'); demoExit.classList.add('on');
       demoExit.style.opacity=''; demoExit.style.pointerEvents='';
     },640);
+    clearTimeout(bgOffTimer);
+    bgOffTimer = setTimeout(function(){ document.body.classList.add('bg-off'); }, 900);
+    /* iframe 已完全不透明后，再把底下那张选择页收走（此时它在底下，看不见跳变） */
+    clearTimeout(pickHideTimer);
+    pickHideTimer = setTimeout(function(){
+      var pk=scenes['demoPick'];
+      if(pk && current==='demo'){ pk.classList.remove('on'); pk.classList.add('leaving'); }
+    }, 1100);
   }
   setTimeout(function(){
     if(from) from.classList.remove('leaving');
@@ -1801,37 +1825,6 @@ document.addEventListener('keydown',function(e){
     /* 不要在点击里强制重排（offsetWidth）——那会让动画晚约 250ms 才起步。
        场景动画绑在 data-cam 上，每次切换的 .on/.leaving 是不同元素，
        新元素加类自然会重放；只是"闪光"需要独立的 class 才能连续重放。 */
-    /* 只放大被点的这张卡：clone 一份固定到原位置，再对它做 transform。
-       用双 rAF 代替 offsetWidth 强制重排（那个在重页面上要 200ms+）。 */
-    if (fly && !back) {
-      try {
-        var r = el.getBoundingClientRect();
-        if (r.width > 40 && r.height > 40) {
-          var clone = el.cloneNode(true);
-          clone.className = (el.className || '') + ' cam-clone cam-clone-init';
-          clone.setAttribute('aria-hidden', 'true');
-          clone.style.left = r.left + 'px';
-          clone.style.top = r.top + 'px';
-          clone.style.width = r.width + 'px';
-          clone.style.height = r.height + 'px';
-          document.body.appendChild(clone);
-          requestAnimationFrame(function(){
-            requestAnimationFrame(function(){
-              clone.classList.remove('cam-clone-init');
-              var s = Math.max(window.innerWidth / r.width, window.innerHeight / r.height);
-              var dx = window.innerWidth / 2 - (r.left + r.width / 2);
-              var dy = window.innerHeight / 2 - (r.top + r.height / 2);
-              clone.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) +
-                'px) scale(' + s.toFixed(4) + ')';
-              clone.style.borderRadius = '0px';
-              setTimeout(function(){ clone.style.opacity = '0'; }, 560);
-              setTimeout(function(){ if (clone.parentNode) clone.parentNode.removeChild(clone); }, 980);
-            });
-          });
-        }
-      } catch (err) {}
-    }
-
     document.body.setAttribute('data-cam', kind);
     document.body.setAttribute('data-bgmove', kind);
     document.body.classList.remove('cam-flash');
