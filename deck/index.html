@@ -4481,6 +4481,90 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 #stage[data-form="form-card"] .stackband .legend{border-color:rgba(29,29,31,.12)}
 #stage[data-form="form-card"] .stackband .legend div{color:#515154}
 #stage[data-form="form-card"] .stackband .seg.s3{background:rgba(29,29,31,.16);color:#3a3a3c}
+
+/* ============================================================
+   36. grand —— 超大角度长镜头（全片唯一的换气口）
+   ------------------------------------------------------------
+   放在第 23 页（45 页正中 / 第 06 章起点）。
+   现有转场最大是 orbit 的 ±38°、1.05s；这一支是 ±96°、2.6s，
+   角度 2.5 倍、时长 2.5 倍 —— 观众会明确感到"翻过去了一章"。
+
+   实现要点：
+   · 3D 姿态只挂在 .cam（内层）。挂 .slide 会在后台标签页卡死。
+   · 旧页绕左侧棱走、新页绕右侧棱来，像一本书被合上又打开。
+   · 中途给 .cam 一点虚焦（镜头穿过焦平面），只持续约 0.5s。
+   ============================================================ */
+#stage[data-trans="grand"]{ perspective: 2000px; perspective-origin: 50% 48% }
+
+/* 翻页棱：旧页绕左侧棱、新页绕右侧棱 */
+#stage[data-trans="grand"] .slide.prev{ transform-origin: 0% 50% }
+#stage[data-trans="grand"] .slide:not(.active):not(.prev){ transform-origin: 100% 50% }
+
+/* 旧页：绕左棱翻走 96°，同时后退、缩小、转向背面 */
+#stage[data-trans="grand"] .slide.prev .cam{
+  animation: grandOut 2.6s cubic-bezier(.62,.02,.30,1) both;
+}
+@keyframes grandOut{
+  0%   { transform: rotateY(0deg)   translate3d(0,0,0)        scale(1);
+         opacity:1 }
+  38%  { transform: rotateY(-52deg) translate3d(-6%,0,-160px) scale(.94);
+         opacity:.86 }
+  100% { transform: rotateY(-96deg) translate3d(-16%,0,-420px) scale(.86);
+         opacity:0 }
+}
+
+/* 新页：从右棱翻入，反向 96° → 0 */
+#stage[data-trans="grand"] .slide:not(.active):not(.prev) .cam{
+  animation:none;
+  transform: rotateY(96deg) translate3d(16%,0,-420px) scale(.86);
+  opacity:0;
+}
+#stage[data-trans="grand"] .slide.active .cam{
+  animation: grandIn 2.6s cubic-bezier(.28,.02,.32,1) both;
+}
+@keyframes grandIn{
+  0%   { transform: rotateY(96deg)  translate3d(16%,0,-420px) scale(.86);
+         opacity:0 }
+  46%  { transform: rotateY(44deg)  translate3d(6%,0,-150px)  scale(.95);
+         opacity:.55 }
+  100% { transform: rotateY(0deg)   translate3d(0,0,0)        scale(1);
+         opacity:1 }
+}
+
+/* 翻页时那一道斜向高光 */
+/* 高光带用独立元素，不占用 #stage::before ——
+   后者是"顶部辉光"，而 data-trans 转场后不清除，
+   若用伪元素覆盖会让第 23 页永久失去那层光。 */
+#grandSheen{
+  /* 一条窄带，而不是整屏渐变：混合面积降到约 1/4。
+     inset 不写 0，避免整屏 alpha 混合（实测占单帧 12ms）。 */
+  position:absolute; top:-60%; left:37%; width:26%; height:220%;
+  z-index:5; pointer-events:none; opacity:0;
+  transform:rotate(-14deg);
+  background:linear-gradient(90deg,
+    transparent 0%, rgba(255,255,255,.055) 26%,
+    rgba(255,255,255,.15) 50%,
+    rgba(255,255,255,.055) 74%, transparent 100%);
+}
+#stage[data-trans="grand"] #grandSheen{
+  animation: grandSheen 2.6s cubic-bezier(.4,0,.3,1) both;
+}
+@keyframes grandSheen{
+  0%  { opacity:0 }
+  20% { opacity:.9 }
+  48% { opacity:.4 }
+  100%{ opacity:0 }
+}
+
+/* 减弱动态：退化为一次干净的交叉溶解 */
+@media (prefers-reduced-motion: reduce){
+  #stage[data-trans="grand"] .slide.prev .cam,
+  #stage[data-trans="grand"] .slide.active .cam{
+    animation:none !important; transform:none !important;
+  }
+  #stage[data-trans="grand"] .slide.prev{ opacity:0; transition:opacity .5s linear }
+  #grandSheen{ display:none }
+}
 </style>
 </head>
 <body>
@@ -4537,6 +4621,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 <div id="chapter"><span class="sw">01 / 问题的起点</span></div>
 
 <main id="stage">
+  <div id="grandSheen" aria-hidden="true"></div>
 
   <!-- ====== 01 封面 ====== -->
   <section class="slide" data-chapter="01 / 问题的起点" data-speaker="孙子涵"
@@ -6470,12 +6555,20 @@ window.AEDQ = (function () {
      pushState 让浏览器前进/后退能翻页，这是 PPT 做不到的"网页感"。 */
   var suppressHistory = false, firstHistory = true;
   var navLockTimer = null;
+  /* 转场期间用户仍然可以翻页：把最后一次意图记下来，锁一解除就执行。
+     只保留最新一条 —— 观众连按三次右，期望的是到下一页，不是补放三次。 */
+  var pendingNav = null;
   var lastShownSlide = null;   /* 上一次 show() 的页，用于连翻时清理残留动画 */
 
   function show(n, dir) {
     n = Math.max(0, Math.min(slides.length - 1, n));
     if (n === idx && slides[n].classList.contains('active')) return;
-    if (navLock) return;
+    if (navLock) {
+      /* 不丢输入：记住最新意图，锁释放时立即执行。
+         这对 2.6s 的 grand 长镜头尤其重要 —— 否则观众会觉得"卡住了"。 */
+      pendingNav = { n: n, dir: dir };
+      return;
+    }
 
     navLock = true;
     /* 翻页锁在下方 trans 决策完成后按转场时长动态设置 ——
@@ -6530,6 +6623,7 @@ window.AEDQ = (function () {
       4:'push', 14:'push', 19:'push',
       8:'dissolve', 9:'match', 10:'dissolve', 11:'match',
       12:'none', 13:'dissolve',
+      23:'grand',   /* 全片正中：超大角度长镜头，唯一一次 */
       21:'match', 7:'match',
       26:'pan', 27:'match', 31:'iris', 34:'wipe', 37:'push', 41:'match',
       44:'none', 45:'none'
@@ -6554,7 +6648,8 @@ window.AEDQ = (function () {
     var TRANS_LOCK = {
       none:200, match:300, dissolve:420, push:520, wipe:420,
       iris:620, dolly:520, zoom:620, flip:520, rack:520,
-      pan:520, orbit:640, tilt3d:560, dive:560
+      pan:520, orbit:640, tilt3d:560, dive:560,
+      grand:2600   /* 长镜头必须播完，否则只看到半截 */
     };
     /* 跨幕大镜头至少让它播完 1/3，否则观众只看到半截运镜 */
     if (actInfo.changed && actInfo.trans) {
@@ -6562,7 +6657,13 @@ window.AEDQ = (function () {
     }
     var thisLock = TRANS_LOCK[trans] || LOCK_MS;
     clearTimeout(navLockTimer);
-    navLockTimer = setTimeout(function () { navLock = false; }, thisLock);
+    navLockTimer = setTimeout(function () {
+      navLock = false;
+      if (pendingNav) {
+        var pn = pendingNav; pendingNav = null;
+        show(pn.n, pn.dir);      /* 立刻兑现刚才被锁住的翻页意图 */
+      }
+    }, thisLock);
 
     /* 相机累计步数：只增不减，供相位计算与极光共用 */
     if (booted) camProgress += 1;
@@ -6626,7 +6727,10 @@ window.AEDQ = (function () {
       for (var mi2 = 0; mi2 < mvFrom.length; mi2++) {
         if (mvFrom[mi2].el && mvFrom[mi2].el.tagName === 'IMG') { hasPhotoMV = true; break; }
       }
-      if (hasPhotoMV && dir !== 'prev') trans = 'match';
+      /* 例外：SEMANTIC 里显式指定的"大换气"转场（如第 23 页的 grand）
+         优先级高于图片飞行。一张图的位移不值得牺牲一整章的开场镜头。
+         图片 FLIP 仍然照常执行，只是页面转场不再被降级为 match。 */
+      if (hasPhotoMV && dir !== 'prev' && !(SEMANTIC[n+1] === 'grand')) trans = 'match';
     }
 
     // 2) 切换页面状态
