@@ -233,7 +233,8 @@ const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 /* 背景不必全分辨率：0.7 倍缓冲 + CSS 拉伸，肉眼几乎无差，填充率降 51% */
 /* 柔和光网不需要高分辨率：0.68 在 1600 宽下仍是 1088px，
    肉眼分不出与 0.85 的区别，像素量却少 36%。 */
-let DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.68;
+const DPR_BASE = 0.68;   /* 唯一的质量基准，降质阶梯与 resize 都必须以它为参照 */
+let DPR = Math.min(window.devicePixelRatio || 1, 2) * DPR_BASE;
 const FONT = '"JetBrains Mono",Consolas,monospace';
 /* 背景渐变缓存：只在尺寸/环心变化时重建，避免每帧 new gradient */
 let bgGrad = null, bgGradW = 0, bgGradH = 0, bgGradCx = 0;
@@ -526,8 +527,98 @@ function resizeStage() {
   glowC.width = Math.ceil(W / GS); glowC.height = Math.ceil(H / GS); glowC.x = glowC.getContext('2d');
   runners = []; for (let i = 0; i < C.runnerCount; i++) runners.push(newRunner(true));
   comets = []; pulses = [];
+  buildField();     /* 全屏远场稀疏网：保证任何角落都不是死黑 */
   buildShots();
 }
+
+/* ============================================================
+   全屏远场稀疏网
+   ------------------------------------------------------------
+   问题：主神经网是 r=R 的圆盘，圆心在右上。左上角距圆心 1254px（3.5R），
+   永远画不到 —— 观众看到的就是"左上角一块黑"。
+   做法：铺一张覆盖整个视口的稀疏点线网，密度与亮度都压低，
+        只在靠近环心处略提，形成"越靠近光源越密"的自然衰减。
+        预渲染到离屏 canvas，每帧只 drawImage 一次，几乎零成本。
+   ============================================================ */
+let fieldC = null;
+function buildField() {
+  const d = Math.min(DPR, 1.2);
+  const cw = Math.max(2, Math.round(W * d)), ch = Math.max(2, Math.round(H * d));
+  fieldC = document.createElement('canvas');
+  fieldC.width = cw; fieldC.height = ch;
+  const x = fieldC.getContext('2d');
+  x.setTransform(d, 0, 0, d, 0, 0);
+
+  /* —— 第一层：大尺度柔光斑 ——
+     保证任何角落都有"光的存在"，不存在纯黑死区。
+     左上角给一个偏冷的弱光团，让那块不再是空的。 */
+  const blobs = [
+    { x: W * 0.14, y: H * 0.16, r: Math.max(W, H) * 0.34, a: 0.050, c: '150,168,225' },
+    { x: W * 0.05, y: H * 0.58, r: Math.max(W, H) * 0.32, a: 0.052, c: '138,152,214' },
+    { x: W * 0.10, y: H * 0.90, r: Math.max(W, H) * 0.30, a: 0.048, c: '132,146,208' },
+    { x: W * 0.62, y: H * 0.10, r: Math.max(W, H) * 0.30, a: 0.038, c: '160,176,232' },
+    { x: W * 0.30, y: H * 0.90, r: Math.max(W, H) * 0.28, a: 0.034, c: '140,156,216' },
+    { x: W * 0.92, y: H * 0.72, r: Math.max(W, H) * 0.26, a: 0.030, c: '150,166,226' },
+  ];
+  blobs.forEach(b => {
+    const g = x.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, 'rgba(' + b.c + ',' + b.a + ')');
+    g.addColorStop(0.55, 'rgba(' + b.c + ',' + (b.a * 0.42).toFixed(4) + ')');
+    g.addColorStop(1, 'rgba(' + b.c + ',0)');
+    x.fillStyle = g;
+    x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fill();
+  });
+
+  /* —— 第二层：节点 —— 网格抖动撒点，密度随距环心衰减 —— */
+  const STEP = Math.max(42, Math.min(W, H) / 19);
+  const nodes = [];
+  for (let gy = -STEP; gy <= H + STEP; gy += STEP) {
+    for (let gx = -STEP; gx <= W + STEP; gx += STEP) {
+      const px = gx + rr(-STEP * 0.40, STEP * 0.40);
+      const py = gy + rr(-STEP * 0.40, STEP * 0.40);
+      const dist = Math.hypot(px - cx, py - cy);
+      const falloff = Math.max(0.52, 1 - dist / (Math.max(W, H) * 0.95));
+      if (rnd() > 0.62 + 0.34 * falloff) continue;
+      nodes.push({
+        x: px, y: py, f: falloff,
+        r: rr(1.1, 2.0) + 1.5 * falloff,
+      });
+    }
+  }
+
+  /* —— 第三层：连线 —— 只连较近的邻居 —— */
+  const MAXL = STEP * 1.7;
+  x.lineCap = 'round';
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const dd = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dd > MAXL) continue;
+      const af = Math.min(a.f, b.f);
+      const al = (0.16 + 0.30 * af) * (1 - dd / MAXL);
+      if (al < 0.02) continue;
+      x.strokeStyle = 'rgba(188,200,242,' + al.toFixed(3) + ')';
+      x.lineWidth = 0.9 + 0.9 * af;
+      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+    }
+  }
+
+  /* —— 第四层：节点本体 + 柔光晕 —— */
+  nodes.forEach(n => {
+    const al = 0.30 + 0.42 * n.f;
+    const halo = x.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 6.5);
+    halo.addColorStop(0, 'rgba(196,210,250,' + (al * 0.42).toFixed(3) + ')');
+    halo.addColorStop(0.45, 'rgba(150,172,236,' + (al * 0.14).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(120,140,210,0)');
+    x.fillStyle = halo;
+    x.beginPath(); x.arc(n.x, n.y, n.r * 6.5, 0, TAU); x.fill();
+
+    x.fillStyle = 'rgba(222,230,255,' + al.toFixed(3) + ')';
+    x.beginPath(); x.arc(n.x, n.y, n.r, 0, TAU); x.fill();
+  });
+}
+
+
 
 /* ---------- inner web ---------- */
 function buildWeb() {
@@ -1261,6 +1352,17 @@ function drawStage(dt) {
   G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, glowC.width, glowC.height);
   camT(G, 1 / GS); G.globalCompositeOperation = 'lighter';
 
+  /* 全屏远场稀疏网：极淡地铺满整个视口，消除四周死黑。
+     用 'lighter' 叠加，亮度只加不减，不会压暗已有内容。 */
+  if (fieldC && C.webBright > 0.2) {
+    S.save();
+    S.setTransform(DPR, 0, 0, DPR, 0, 0);
+    S.globalCompositeOperation = 'lighter';
+    S.globalAlpha = Math.min(1, 1.0 * C.webBright);
+    S.drawImage(fieldC, 0, 0, W, H);
+    S.restore();
+  }
+
   camTk(S, DPR, 1 - 0.1 * C.parallax);   // the web sits a little further back
 
   // inner web + pulsing layers
@@ -1360,8 +1462,11 @@ function drawStage(dt) {
   drawBokeh(dt);
   if (C.vignette > 0) {
     S.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const vg = S.createRadialGradient(W * 0.45, H * 0.5, Math.min(W, H) * 0.35, W * 0.45, H * 0.5, Math.hypot(W, H) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${Math.min(1, 0.75 * C.vignette)})`);
+    /* 暗角只压最外缘：起始半径 0.35 → 0.52、强度 0.75 → 0.40。
+       原来的参数把整个左上角吃成死黑，观众看到的就是"背景缺了一块"。 */
+    const vg = S.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.52,
+      W * 0.5, H * 0.5, Math.hypot(W, H) * 0.70);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${Math.min(1, 0.40 * C.vignette)})`);
     S.fillStyle = vg; S.fillRect(0, 0, W, H);
   }
 
@@ -1687,7 +1792,9 @@ let rzT, ready = false, started = false;
 function resizeAll() {
   const r = stage.getBoundingClientRect();
   if (r.width < 20 || r.height < 20) { ready = false; return; }
-  DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.85; resizeStage(); resizePanels(); ready = true;
+  /* 必须复用当前质量档，不能写死 —— 否则降质后一次 resize 就被拉回高分辨率 */
+    DPR = Math.min(window.devicePixelRatio || 1, 2) * (QC.PG_STEP === 0 ? DPR_BASE :
+          QC.PG_STEP === 1 ? 0.72 : QC.PG_STEP === 2 ? 0.5 : 0.42); resizeStage(); resizePanels(); ready = true;
   if (!started) { started = true; last = performance.now(); requestAnimationFrame(frame); }
 }
 const origFrame = frame;
