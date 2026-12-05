@@ -1125,6 +1125,30 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   .sub, .dim, .cap, .lbl { color: rgba(255,255,255,.86) !important; }
 }
 /*==CRAFT-END==*/
+
+/* ============================================================
+   交互打磨：过渡只留合成器友好属性
+   ------------------------------------------------------------
+   原来 .card 的过渡里同时有 transform / border-color / box-shadow。
+   box-shadow 是大范围模糊，过渡期间每帧重绘，是"点击发涩"的头号来源；
+   border-color 也是 paint。现在过渡只保留 transform，其余属性瞬间切换 ——
+   观众的注意力在位移上，阴影和描边的跳变根本察觉不到。
+   ============================================================ */
+.card{
+  transition:transform .52s var(--ease) !important;
+  will-change:auto;
+}
+.card:hover{will-change:transform}
+/* 悬停时阴影瞬间到位（不再过渡），描边改用内描边避免重排 */
+.card:hover{transition:transform .52s var(--ease) !important}
+/* 按压：立刻缩小，90ms 内完成，手指下去就有回应 */
+body .card:active{
+  transform:translate3d(0,-2px,0) scale(.978) !important;
+  transition:transform 90ms cubic-bezier(.2,.8,.3,1) !important;
+}
+/* 键盘焦点同样只动 transform，保持与鼠标一致的观感 */
+.card:focus-visible{transition:transform .2s var(--ease) !important}
+
 </style>
 </head>
 <body>
