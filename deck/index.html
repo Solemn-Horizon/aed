@@ -2003,7 +2003,7 @@ body::after{content:none !important}
 #xray .cell .v{font-family:var(--font-num);font-size:22px;font-weight:700;
   font-variant-numeric:tabular-nums}
 #xray .cell .d{font-size:11px;color:var(--text-secondary);margin-top:5px}
-/* 非线性导航：26 页缩略索引，点任意一页直达 */
+/* 非线性导航：45 页缩略索引，点任意一页直达 */
 #xray .nav{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;margin-top:26px}
 #xray .nav button{
   aspect-ratio:1;border:1px solid rgba(255,255,255,.09);border-radius:var(--r-xs);
@@ -4068,6 +4068,153 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   .sub, .dim, .cap, .lbl { color: rgba(255,255,255,.86) !important; }
 }
 /*==CRAFT-END==*/
+
+/* ============================================================
+   34. 第五幕「长卷」：全程纪实的独立视觉与镜头
+   ------------------------------------------------------------
+   用暖金 + 深墨绿的纪录片调子，和前三幕（暗/亮/暖现场）区分。
+   不用 filter:blur —— 大半径模糊在软件合成下每帧重做，是卡顿主因。
+   所有柔化交给径向/线性渐变自身完成。
+   ============================================================ */
+#stage[data-form="form-chronicle"]{
+  --ink:#1D1D1F; --ink-sub:#515154; --ink-dim:#6E6E73;
+}
+#stage[data-form="form-chronicle"] .slide .h2,
+#stage[data-form="form-chronicle"] .slide .h2.grad{
+  color:#F7F3EA;background:none;-webkit-text-fill-color:#F7F3EA;
+}
+#stage[data-form="form-chronicle"] .slide .kicker{color:#C9BFA8}
+#stage[data-form="form-chronicle"] .slide .sub,
+#stage[data-form="form-chronicle"] .slide .sub.dim{color:#CFC8B9}
+#stage[data-form="form-chronicle"] .slide .row{border-color:rgba(255,255,255,.10)}
+
+/* 章节页：巨大的 05 与细金线 */
+.chron-chapter .initial{
+  background:linear-gradient(180deg,#F7F3EA 0%,#C9BFA8 72%,#8C8474 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.chron-chapter .chron-range{
+  margin-top:var(--s-lg);font-family:var(--font-num);
+  font-size:clamp(14px,1.8vw,26px);letter-spacing:.08em;color:#C9BFA8;
+}
+
+/* 时间线长卷：7 节点 + 一条金线 */
+.chron-rail{
+  position:relative;display:grid;grid-template-columns:repeat(7,1fr);
+  gap:8px;margin-top:6vh;padding-top:26px;
+}
+.chron-rail .chron-line{
+  position:absolute;left:2%;right:2%;top:0;height:2px;
+  background:linear-gradient(90deg,rgba(201,191,168,0) 0%,rgba(201,191,168,.9) 8%,
+    rgba(201,191,168,.9) 92%,rgba(201,191,168,0) 100%);
+}
+.chron-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
+.chron-node:before{
+  content:"";position:absolute;top:-32px;width:9px;height:9px;border-radius:50%;
+  background:#C9BFA8;box-shadow:0 0 0 4px rgba(201,191,168,.16);
+}
+.chron-node.hot:before{background:#ff5c8a;box-shadow:0 0 0 5px rgba(255,92,138,.20)}
+.chron-node b{font-family:var(--font-num);font-size:clamp(16px,2vw,30px);color:#F7F3EA}
+.chron-node span{font-size:clamp(12px,1.25vw,18px);color:#E8E1D4;font-weight:600}
+.chron-node em{font-style:normal;font-size:clamp(10px,1vw,14px);color:#9E9584}
+
+/* 三个问题卡 */
+.chron-qs{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,28px);margin-top:5vh}
+.chron-q{
+  position:relative;padding:clamp(20px,2.6vw,38px);
+  border:1px solid rgba(201,191,168,.16);border-radius:18px;
+  background:linear-gradient(160deg,rgba(201,191,168,.09),rgba(201,191,168,0));
+}
+.chron-q span{font-family:var(--font-num);font-size:clamp(12px,1.2vw,18px);color:#C9BFA8;letter-spacing:.1em}
+.chron-q b{display:block;margin-top:10px;font-size:clamp(20px,2.8vw,44px);color:#F7F3EA}
+.chron-q i{display:block;margin-top:8px;font-style:normal;color:#9E9584;font-size:clamp(12px,1.2vw,17px)}
+
+/* 三断点 / 四宫格 */
+.chron-tri{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,32px);margin-top:5vh}
+.chron-tri-cell{
+  padding:clamp(22px,3vw,44px);border-radius:20px;text-align:center;
+  border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,0));
+}
+.chron-tri-cell b{
+  display:block;font-family:var(--font-num);font-weight:800;line-height:1;
+  font-size:clamp(46px,6vw,96px);letter-spacing:-.04em;color:#F7F3EA;
+}
+.chron-tri-cell b i{font-style:normal;font-size:.46em;color:#C9BFA8}
+.chron-tri-cell span{display:block;margin-top:14px;color:#CFC8B9;font-size:clamp(13px,1.3vw,19px)}
+.chron-tri-cell em{
+  display:inline-block;margin-top:16px;font-style:normal;
+  padding:5px 16px;border-radius:999px;font-size:clamp(11px,1.05vw,15px);
+  background:rgba(255,92,138,.14);color:#ff9dbd;
+}
+.chron-stats,.chron-grid4{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:clamp(12px,1.8vw,26px);margin-top:5vh;
+}
+.chron-stats>div,.chron-grid4>div{
+  padding:clamp(18px,2.4vw,36px) 12px;text-align:center;
+  border:1px solid rgba(255,255,255,.09);border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0));
+}
+.chron-stats b,.chron-grid4 b{
+  display:block;font-family:var(--font-num);font-weight:800;line-height:1;
+  font-size:clamp(36px,4.8vw,76px);letter-spacing:-.04em;color:#F7F3EA;
+}
+.chron-grid4 b{font-size:clamp(20px,2.6vw,42px);font-family:var(--font-cn)}
+.chron-stats b i,.chron-grid4 b i{font-style:normal;font-size:.5em;color:#C9BFA8}
+.chron-stats span,.chron-grid4 span{display:block;margin-top:12px;color:#CFC8B9;font-size:clamp(12px,1.2vw,17px)}
+
+/* 浏览器样式 */
+.chron-browser{
+  margin-top:4vh;border:1px solid rgba(255,255,255,.12);border-radius:16px;
+  overflow:hidden;background:rgba(255,255,255,.035);max-width:900px;
+}
+.chron-browser-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(255,255,255,.05)}
+.chron-browser-bar i{width:9px;height:9px;border-radius:50%;background:#C9BFA8;opacity:.55}
+.chron-browser-bar span{
+  margin-left:14px;font-family:var(--font-num);font-size:clamp(11px,1.05vw,15px);color:#9E9584;
+}
+.chron-browser-body{padding:clamp(28px,4vw,60px);display:flex;flex-direction:column;gap:12px}
+.chron-browser-body b{font-size:clamp(22px,3.2vw,50px);color:#F7F3EA;letter-spacing:-.02em}
+.chron-browser-body span{color:#CFC8B9;font-size:clamp(13px,1.3vw,19px)}
+.chron-browser-body em{font-style:normal;color:#9E9584;font-size:clamp(11px,1.05vw,15px);line-height:1.9}
+
+/* 回响：断点 → 方向 */
+.chron-echo{display:flex;flex-direction:column;gap:clamp(14px,2vh,26px);margin-top:5vh}
+.chron-echo>div{display:flex;align-items:center;gap:clamp(18px,3vw,48px)}
+.chron-echo span{
+  min-width:clamp(180px,26vw,380px);font-family:var(--font-num);
+  font-size:clamp(18px,2.4vw,38px);color:#C9BFA8;font-weight:700;
+}
+.chron-echo i{font-style:normal;font-size:clamp(20px,3vw,44px);color:#ff5c8a}
+.chron-echo b{font-size:clamp(20px,3vw,46px);color:#F7F3EA;letter-spacing:-.01em}
+
+/* 三条建议的箭头 */
+.chron-slide .row .txt i{font-style:normal;color:#9E9584;font-size:.8em;margin-left:10px}
+
+/* 两种新跨幕大镜头：长卷横扫 / 升起定格 */
+@keyframes actSweep{
+  0%{transform:translate3d(-62%,0,-240px) scale(1.16) rotateY(18deg);opacity:.12;filter:blur(3px)}
+  55%{opacity:.92;filter:blur(2px)}
+  100%{transform:translate3d(0,0,0) scale(1) rotateY(0);opacity:1;filter:blur(0)}
+}
+@keyframes actRise{
+  0%{transform:translate3d(0,34%,-380px) scale(.94) rotateX(16deg);opacity:.10;filter:blur(5px)}
+  60%{opacity:1;filter:blur(2px)}
+  100%{transform:translate3d(0,0,0) scale(1) rotateX(0);opacity:1;filter:blur(0)}
+}
+.slide.act-sweep .cam{
+  animation-name:actSweep;animation-duration:1.55s;
+  animation-timing-function:cubic-bezier(.16,1,.3,1);animation-fill-mode:none;perspective:1200px;
+}
+.slide.act-rise .cam{
+  animation-name:actRise;animation-duration:1.65s;
+  animation-timing-function:cubic-bezier(.16,1,.3,1);animation-fill-mode:none;perspective:1200px;
+}
+@media (prefers-reduced-motion:reduce){
+  .slide.act-sweep .cam,.slide.act-rise .cam{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -4754,8 +4901,366 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
     </figure>
   </section>
 
+
+  <!-- ==================== 09 全程纪实 · 总汇报（18 页） ==================== -->
+  <!-- 51 章节页 -->
+  <section class="slide chapter-slide chron-chapter" data-chapter="09 / 全程纪实" data-speaker="全体"
+           data-shot="burst"
+           data-notes="（停 3 秒再开口）&#10;前面我们看到的是结论。&#10;接下来这18页，我们把这三个月完整地走一遍——从9月24日第一次分工，到11月22日在江海学院按下那一次电极片。">
+    <div class="left">
+      <span class="initial">09</span>
+      <p class="word">THE JOURNEY</p>
+      <p class="cn">全程纪实 · 从一次问卷到一场培训</p>
+      <div class="bar-line"></div>
+      <p class="chron-range">2026.09.24 — 11.22</p>
+    </div>
+    <div class="right">
+      <figure class="figure">
+        <img loading="lazy" decoding="async" src="img/group-photo.webp" alt="项目组成员合影">
+        <figcaption>三个月 · 七个人 · 一座城</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 52 时间线总览 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="孙子涵"
+           data-shot="pan"
+           data-notes="一张时间线把三个月讲完。&#10;七个节点：启动、两站外出、一次展示、三周问卷、东关街、江海学院。">
+    <p class="kicker" data-anim="1">09 / 全程纪实</p>
+    <h2 class="h2 grad" data-anim="2">三个月，一条时间线</h2>
+    <div class="chron-rail" data-anim="4">
+      <i class="chron-line"></i>
+      <div class="chron-node"><b>09.24</b><span>项目启动</span><em>分工</em></div>
+      <div class="chron-node"><b>09.25</b><span>京华城</span><em>调研</em></div>
+      <div class="chron-node"><b>09.26</b><span>街道办</span><em>访谈</em></div>
+      <div class="chron-node"><b>09.28</b><span>社团课</span><em>展示</em></div>
+      <div class="chron-node"><b>10月</b><span>三周问卷</span><em>133份</em></div>
+      <div class="chron-node"><b>11.15</b><span>东关街</span><em>实地</em></div>
+      <div class="chron-node hot"><b>11.22</b><span>江海学院</span><em>实操</em></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:5vh">
+      没有一次是满员，但每一次都有人把缺口补上 —— 这就是我们真实走过的路。
+    </p>
+  </section>
+
+  <!-- 53 9.24 启动 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="孙子涵"
+           data-shot="establish"
+           data-notes="起点是三个很朴素的问题：配了多少、谁来管、有人会用吗。&#10;九个人最初都没有答案。">
+    <p class="kicker" data-anim="1">2026.09.24 · 起点</p>
+    <h2 class="h2 grad" data-anim="2">三个问题，从这一天开始追问</h2>
+    <div class="chron-qs" data-anim="4">
+      <div class="chron-q"><span>01</span><b>配了多少？</b><i>数量与布点</i></div>
+      <div class="chron-q"><span>02</span><b>谁来管？</b><i>责任与维护</i></div>
+      <div class="chron-q"><span>03</span><b>有人会用吗？</b><i>认知与培训</i></div>
+    </div>
+    <p class="sub" data-anim="6">
+      项目组 7 人分工：统筹、问卷、访谈、PPT、视频、文稿、外联 —— 每个人领一块。
+    </p>
+  </section>
+
+  <!-- 54 9.25 京华城 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="武馨儿"
+           data-shot="push"
+           data-notes="第一站选了人流量最大的商业综合体。&#10;我们原本以为会看到很多台，结果只找到一台。">
+    <p class="kicker" data-anim="1">2026.09.25 · 第一站</p>
+    <h2 class="h2 grad" data-anim="2">京华城：一整座商场，只有一台</h2>
+    <div class="split" data-anim="4" style="margin-top:3vh">
+      <div class="rows" style="margin-top:0">
+        <div class="row"><span class="idx">01</span><span class="txt">14:05 访谈工作人员，记录八项要点</span></div>
+        <div class="row"><span class="idx">02</span><span class="txt">现场拍摄 AED 柜体与取用路径</span></div>
+        <div class="row"><span class="idx">03</span><span class="txt">出入口发放问卷，同步讲解「黄金四分钟」</span></div>
+        <div class="row"><span class="idx">04</span><span class="txt">走访周边社区，了解居民知晓情况</span></div>
+      </div>
+      <figure class="figure" style="aspect-ratio:4/3">
+        <img loading="lazy" decoding="async" src="img/aed-cabinet-3.webp" alt="京华城配置的 AED">
+        <figcaption>扬州 · 京华城 · 我们拍到的唯一一台</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:2.4vh">
+      关键发现：专人维护、从未使用；多数受访者不知道 AED 是什么。
+    </p>
+  </section>
+
+  <!-- 55 9.26 街道办 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="唐辰茜"
+           data-shot="tilt"
+           data-notes="第二站把视角从设备抬到制度。&#10;12个问题问下来，最让我们意外的是：工作人员不清楚好人法。">
+    <p class="kicker" data-anim="1">2026.09.26 · 第二站</p>
+    <h2 class="h2 grad" data-anim="2">街道办：12 个问题，问出制度的缝隙</h2>
+    <div class="split" data-anim="4" style="margin-top:3vh">
+      <div class="rows" style="margin-top:0">
+        <div class="row"><span class="idx">01</span><span class="txt">区级统一采购发放，执行省级标准</span></div>
+        <div class="row"><span class="idx">02</span><span class="txt">每年巡检两次，年培训约 40 人</span></div>
+        <div class="row"><span class="idx">03</span><span class="txt">AED 不单独开班，与 CPR 合并培训</span></div>
+        <div class="row"><span class="idx">04</span><span class="txt">工作人员不清楚「好人法」——这是最重要的空白</span></div>
+      </div>
+      <figure class="figure" style="aspect-ratio:4/3">
+        <img loading="lazy" decoding="async" src="img/group-photo.webp" alt="项目组与受访负责人合影">
+        <figcaption>9.26 · 新盛街道办 · 受访负责人与组员</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:2.4vh">
+      「设备有，但找得到、敢用、会用三处都断」——这句话就是后来三条建议的来源。
+    </p>
+  </section>
+
+  <!-- 56 三个断点 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="梅艺馨"
+           data-shot="burst"
+           data-notes="把133份问卷里最扎心的三个数字并排放。&#10;停顿，让它们自己说话。">
+    <p class="kicker" data-anim="1">数据 · 三个断点</p>
+    <h2 class="h2 grad" data-anim="2">不是设备不够，是三处断开</h2>
+    <div class="chron-tri" data-anim="4">
+      <div class="chron-tri-cell"><b>27.82<i>%</i></b><span>知道有，不知道在哪</span><em>找不到</em></div>
+      <div class="chron-tri-cell"><b>74.43<i>%</i></b><span>担心用了要担责</span><em>不敢用</em></div>
+      <div class="chron-tri-cell"><b>19.55<i>%</i></b><span>敢说会操作</span><em>不会用</em></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:4vh">
+      133 份有效问卷 · 覆盖 10 个省份 · 10 道核心题目 · 截至 2026.10.04
+    </p>
+  </section>
+
+  <!-- 57 9.28 展示 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="刘梓旭"
+           data-shot="push"
+           data-notes="9月28日社团课，第一次把阶段性结论讲给同学听。&#10;讲完才发现：会做PPT和会讲清楚，是两回事。">
+    <p class="kicker" data-anim="1">2026.09.28 · 第一次展示</p>
+    <h2 class="h2 grad" data-anim="2">社团课上，我们把问题讲给同学听</h2>
+    <div class="split" data-anim="4" style="margin-top:3vh">
+      <div class="rows" style="margin-top:0">
+        <div class="row"><span class="idx">01</span><span class="txt">7 人分讲不同页，每人负责一段</span></div>
+        <div class="row"><span class="idx">02</span><span class="txt">把「三个断点」第一次讲成完整故事</span></div>
+        <div class="row"><span class="idx">03</span><span class="txt">同学反馈：不要念稿，要讲清楚</span></div>
+      </div>
+      <figure class="figure" style="aspect-ratio:4/3">
+        <img loading="lazy" decoding="async" src="img/two-recording.webp" alt="访谈现场分工记录">
+        <figcaption>从访谈到上台 · 每一条都写进讲稿</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:2.4vh">
+      这次展示让每个人计 1 分「展示与讲解」，也让后面的汇报少念了很多稿。
+    </p>
+  </section>
+
+  <!-- 58 10月 问卷 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="梅艺馨"
+           data-shot="zoom"
+           data-notes="国庆没有外出，全部精力放在问卷投放。&#10;三周回收133份，覆盖10个省。">
+    <p class="kicker" data-anim="1">2026.10 · 三周问卷</p>
+    <h2 class="h2 grad" data-anim="2">133 份回答，从 10 个省份回来</h2>
+    <div class="chron-stats" data-anim="4">
+      <div><b>133</b><span>份有效问卷</span></div>
+      <div><b>10</b><span>个省份参与</span></div>
+      <div><b>10</b><span>道核心题目</span></div>
+      <div><b>3</b><span>个关键断点</span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:4vh">
+      数据截至 2026.10.04 —— 后面的每一页结论，都从这 133 份回答里长出来。
+    </p>
+  </section>
+
+  <!-- 59 数据四联 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="武馨儿"
+           data-shot="rack"
+           data-notes="四张数据卡，快速过。&#10;这是问卷最值得记住的四个数字。">
+    <p class="kicker" data-anim="1">问卷 · 关键数字</p>
+    <h2 class="h2 grad" data-anim="2">四个数字，把现状说清楚了</h2>
+    <div class="chron-grid4" data-anim="4">
+      <div><b>15.04<i>%</i></b><span>非常了解 AED</span></div>
+      <div><b>54.89<i>%</i></b><span>可能需要指导</span></div>
+      <div><b>74.43<i>%</i></b><span>担心承担责任</span></div>
+      <div><b>36.84<i>%</i></b><span>希望每栋楼至少一个</span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:4vh">
+      公众的期待比现状更密、更醒、更容易走近 —— 这就是我们建议的方向。
+    </p>
+  </section>
+
+  <!-- 60 网页上线 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="孙子涵"
+           data-shot="pan"
+           data-notes="10月13日，网页版演示上线。&#10;手机打开就能看，随时能给同学讲。">
+    <p class="kicker" data-anim="1">2026.10.13 · 网页上线</p>
+    <h2 class="h2 grad" data-anim="2">把汇报放上网页，谁都能打开</h2>
+    <div class="chron-browser" data-anim="4">
+      <div class="chron-browser-bar"><i></i><i></i><i></i><span>solemn-horizon.github.io/aed/</span></div>
+      <div class="chron-browser-body">
+        <b>研急救之策，筑护城之心</b>
+        <span>一镜到底的网页演示 · 27 页 · 手机可看</span>
+        <em>点击 / 空格 / → 翻页<br>按 ? 打开数据透视</em>
+      </div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:3.4vh">
+      网页不只是一份汇报，也是我们后来所有内容（表格、短片、访谈提纲）的容器。
+    </p>
+  </section>
+
+  <!-- 61 11.15 东关街 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="倪筱雅"
+           data-shot="whip"
+           data-notes="11月15日，7个人到东关街。&#10;这条街2019年就配了AED，但标识不醒目，游客基本不知道。">
+    <p class="kicker" data-anim="1">2026.11.15 · 第三站</p>
+    <h2 class="h2 grad" data-anim="2">东关街：配了六年，却没人找得到</h2>
+    <div class="split" data-anim="4" style="margin-top:3vh">
+      <div class="rows" style="margin-top:0">
+        <div class="row"><span class="idx">01</span><span class="txt">13:00 星巴克门口集合，7 人分组</span></div>
+        <div class="row"><span class="idx">02</span><span class="txt">沿主街逐段推进，记录 AED 位置与标识</span></div>
+        <div class="row"><span class="idx">03</span><span class="txt">随机街访商户与游客：这条街有 AED 吗？</span></div>
+        <div class="row"><span class="idx">04</span><span class="txt">2019 年即配置 —— 但标识不醒目、游客不知情</span></div>
+      </div>
+      <figure class="figure" style="aspect-ratio:4/3">
+        <img loading="lazy" decoding="async" src="img/aed-cabinet-1.webp" alt="街区的 AED 设备">
+        <figcaption>历史街区 · AED 与它的标识</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:2.4vh">
+      「配了但找不到」——和京华城那台一样，问题不在数量，在醒目度。
+    </p>
+  </section>
+
+  <!-- 62 11.22 江海 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="潘禹彤"
+           data-shot="crane"
+           data-notes="最后一站，江海学院。&#10;8点西门集合，校区在城外，有人从瓜洲骑电车来，有人坐车一个多小时。">
+    <p class="kicker" data-anim="1">2026.11.22 · 第四站</p>
+    <h2 class="h2 grad" data-anim="2">江海学院：把纸上的结论，放回手上</h2>
+    <div class="split" data-anim="4" style="margin-top:3vh">
+      <div class="rows" style="margin-top:0">
+        <div class="row"><span class="idx">01</span><span class="txt">08:00 西门集合，全组 7 人</span></div>
+        <div class="row"><span class="idx">02</span><span class="txt">红十字会主任赶赴婚礼前，先为我们交接</span></div>
+        <div class="row"><span class="idx">03</span><span class="txt">老师从「先报 120」开始讲完整流程</span></div>
+        <div class="row"><span class="idx">04</span><span class="txt">分组实操：按压、贴片、放电、再按压</span></div>
+      </div>
+      <figure class="figure" style="aspect-ratio:4/3">
+        <img loading="lazy" decoding="async" src="img/chron-venue.jpg" alt="江海学院培训现场">
+        <figcaption>11.22 · 江海学院 · 培训现场</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:2.4vh">
+      我们特意问了三个问题：按坏了谁担责？电极片过期怎么办？学校该不该配？
+    </p>
+  </section>
+
+  <!-- 63 培训现场 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="倪筱雅"
+           data-shot="push"
+           data-notes="现场影像。&#10;这三张是我们自己拍的：老师、假人、训练机。">
+    <p class="kicker" data-anim="1">现场 · 影像记录</p>
+    <h2 class="h2 grad" data-anim="2">真正按下去的那一刻</h2>
+    <div class="gallery" data-anim="4" style="margin-top:3.4vh">
+      <figure class="figure">
+        <img loading="lazy" decoding="async" src="img/chron-teach.jpg" alt="培训老师讲解 AED">
+        <figcaption>老师讲解 · 贴片位置</figcaption>
+      </figure>
+      <figure class="figure">
+        <img loading="lazy" decoding="async" src="img/chron-practice.jpg" alt="组员在假人上练习">
+        <figcaption>组员实操 · 胸外按压</figcaption>
+      </figure>
+      <figure class="figure">
+        <img loading="lazy" decoding="async" src="img/chron-machine.jpg" alt="AED 训练机">
+        <figcaption>训练机 · AED 全程跟练</figcaption>
+      </figure>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:3vh">
+      「培训过 ≠ 敢上手」——问卷里 74.43% 的担心，在我们自己手上也真实存在过。
+    </p>
+  </section>
+
+  <!-- 64 影像产出 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="倪筱雅"
+           data-shot="zoom"
+           data-notes="当天导出52段视频、65张照片。&#10;后来剪成42秒短片，配了原创音乐。">
+    <p class="kicker" data-anim="1">影像 · 产出</p>
+    <h2 class="h2 grad" data-anim="2">52 段视频，剪成 42 秒</h2>
+    <div class="chron-stats" data-anim="4">
+      <div><b>52</b><span>段现场视频</span></div>
+      <div><b>65</b><span>张照片</span></div>
+      <div><b>36</b><span>段有效素材</span></div>
+      <div><b>10</b><span>个分镜 · 42 秒</span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:4vh">
+      去掉停顿与口头语，配了原创音乐 —— 短片现在就在副演示里。
+    </p>
+  </section>
+
+  <!-- 65 三条建议 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="孙子涵"
+           data-shot="match"
+           data-notes="三处断开，对应三条建议。&#10;这一页是整场汇报的落点。">
+    <p class="kicker" data-anim="1">从发现到建议</p>
+    <h2 class="h2 grad" data-anim="2">三条建议，对应三处断开</h2>
+    <div class="rows" data-anim="4" style="margin-top:4vh">
+      <div class="row"><span class="idx">01</span><span class="txt">把 AED 位置公开到小程序与地图 <i>← 找不到</i></span></div>
+      <div class="row"><span class="idx">02</span><span class="txt">把「好人法」写进每一次培训 <i>← 不敢用</i></span></div>
+      <div class="row"><span class="idx">03</span><span class="txt">培训下沉社区，提高布点密度 <i>← 不会用</i></span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:3.4vh">
+      建议不是想出来的，是 133 份问卷、三站外出、一次实操共同指向的。
+    </p>
+  </section>
+
+  <!-- 66 成果全景 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="全体"
+           data-shot="rack"
+           data-notes="把三个月的产出一次性摆出来。&#10;这里让观众看到：我们不只是做了一份PPT。">
+    <p class="kicker" data-anim="1">成果 · 全景</p>
+    <h2 class="h2 grad" data-anim="2">三个月，我们留下了这些</h2>
+    <div class="chron-grid4" data-anim="4">
+      <div><b>27<i>页</i></b><span>网页演示</span></div>
+      <div><b>133<i>份</i></b><span>有效问卷</span></div>
+      <div><b>4<i>份</i></b><span>活动样表</span></div>
+      <div><b>7<i>份</i></b><span>个人得分表</span></div>
+      <div><b>1<i>支</i></b><span>42 秒纪实短片</span></div>
+      <div><b>12<i>项</i></b><span>街道办访谈</span></div>
+      <div><b>26<i>问</i></b><span>红十字会提纲</span></div>
+      <div><b>22<i>问</i></b><span>律师问卷</span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:3.4vh">
+      每一项都有对应的文件和数据来源，不是临时拼出来的。
+    </p>
+  </section>
+
+  <!-- 67 七个人 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="全体"
+           data-shot="pan"
+           data-notes="最后要说的是人。&#10;七个人，每人一块分工，缺一块都不会完整。">
+    <p class="kicker" data-anim="1">团队 · 七个人</p>
+    <h2 class="h2 grad" data-anim="2">每一块，都有人领走</h2>
+    <div class="chron-grid4" data-anim="4">
+      <div><b>孙子涵</b><span>组长 · 统筹与讲稿</span></div>
+      <div><b>倪筱雅</b><span>副组长 · 影像与素材</span></div>
+      <div><b>梅艺馨</b><span>副组长 · 汇报呈现</span></div>
+      <div><b>武馨儿</b><span>问卷设计 · 文稿</span></div>
+      <div><b>唐辰茜</b><span>采访记录整理</span></div>
+      <div><b>刘梓旭</b><span>PPT 制作 · 数据</span></div>
+      <div><b>潘禹彤</b><span>外联对接 · 现场</span></div>
+      <div><b>7<i>人</i></b><span>合计 85 分</span></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:3.4vh">
+      分工表、评分依据、每次外出到场人员，都写在各自的个人样表里。
+    </p>
+  </section>
+
+  <!-- 68 回响 -->
+  <section class="slide chron-slide" data-chapter="09 / 全程纪实" data-speaker="孙子涵"
+           data-shot="hold"
+           data-notes="三个数字，从断点变成方向。&#10;停两秒，再进入最后的收束。">
+    <p class="kicker" data-anim="1">回响</p>
+    <h2 class="h2 grad" data-anim="2">把三个断点，变成三个方向</h2>
+    <div class="chron-echo" data-anim="4">
+      <div><span>27.82% 找不到</span><i>→</i><b>公开到地图</b></div>
+      <div><span>74.43% 不敢用</span><i>→</i><b>好人法进培训</b></div>
+      <div><span>19.55% 不会用</span><i>→</i><b>培训下沉社区</b></div>
+    </div>
+    <p class="sub dim" data-anim="6" style="margin-top:5vh">
+      从一次问卷，到一场培训 —— 我们只做了一件事：让 AED 从「有」变成「敢用」。
+    </p>
+  </section>
+
+
   <!-- ====== 24 收束 ====== -->
-  <section class="slide" data-chapter="09 / 回到那 4 分钟" data-speaker="孙子涵"
+  <section class="slide" data-chapter="10 / 回到那 4 分钟" data-speaker="孙子涵"
            data-notes="情绪落点，语速放慢。&#10;最后一句说完停两秒，再进入致谢。">
     <h2 class="hero" data-anim="zoom" style="font-size:clamp(38px,7vw,118px)">
       设备配得再多<br>也得有人敢按下去
@@ -4767,7 +5272,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   </section>
 
   <!-- ====== 25 致谢 ====== -->
-  <section class="slide" data-chapter="10 / 致谢" data-speaker="全体"
+  <section class="slide" data-chapter="11 / 致谢" data-speaker="全体"
            data-notes="谢谢大家。（修正了原来的英文语法错误）&#10;如果老师同学有问题，我们带了访谈原文、问卷原始数据和现场照片，可以现场展示。">
     <h2 class="hero hero-solid" data-anim="zoom" style="font-size:clamp(32px,5.6vw,96px)">
       Thank you for<br>joining us
@@ -4789,7 +5294,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 </main>
 
 <div id="speaker">讲者 <span id="speakerName"><b>—</b></span></div>
-<div id="pager"><span id="pagerNum"><b>01</b></span> / <span id="pagerTotal">26</span></div>
+<div id="pager"><span id="pagerNum"><b>01</b></span> / <span id="pagerTotal">45</span></div>
 <div id="tools">
   <button id="btnNotes" type="button">讲稿 N</button>
   <button id="btnAuto" type="button">自动播放 A</button>
@@ -4799,7 +5304,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 
 <!-- ============ 网页独有的能力层（默认完全隐形，按 ? 唤出）============
      PPT 做不到的是"可交互"：数据能悬停查询、时间能真实流动、
-     26 页能非线性直达。全部收在这里，页面本身不增加任何可见控件。 -->
+     45 页能非线性直达。全部收在这里，页面本身不增加任何可见控件。 -->
 <div id="xray" aria-hidden="true">
   <div class="panel">
     <button class="close" id="xrayClose" type="button">关闭 ESC</button>
@@ -5112,12 +5617,16 @@ window.AEDQ = (function () {
 
       // --- 镜头语言分配（依据 video/镜头语言拆解结论.md）---
       // 参考片 87 秒的骨架是「建立 → 长静推进 → 构图重置 → 高光爆发 → 定格」，
-      // 且长静占 80%、爆发只占 7%。26 页按相位映射，每页给一个"镜头动词"。
-      // 章节页固定为 burst（全片仅 3 次，正好接近参考片的 7% 高光占比）。
+      // 且长静占 80%、爆发只占 7%。
+      // 【重要】第五幕「全程纪实」的每一页已在 HTML 上写明 data-shot（按叙事精细指定），
+      // 这里必须保留，不能被索引规则覆盖 —— 否则整段长卷会退化成清一色 push。
       var i0 = slides.indexOf(sl);
       var total = slides.length;
+      var authoredShot = sl.getAttribute('data-shot');
       var shot;
-      if (sl.classList.contains('chapter-slide')) {
+      if (sl.classList.contains('chron-slide') || sl.classList.contains('chron-chapter')) {
+        shot = authoredShot || 'push';           // 总汇报：尊重页面自己声明的镜头
+      } else if (sl.classList.contains('chapter-slide')) {
         shot = 'burst';                       // 3 次高光事件（占 11%，接近参考片 7%）
       } else if (i0 >= total - 2) {
         shot = 'hold';                        // 最后两页：彻底定格
@@ -5450,7 +5959,10 @@ window.AEDQ = (function () {
     { until:3,  base:'#050508', tint:0.7, x:'-2%', z:1.00, form:'form-word',  lit:0.08, h1:280, h2:320 },
     { until:13, base:'#F2F2F5', tint:0.1, x:'2%',  z:1.06, form:'form-card',  lit:0.06, h1:290, h2:330 },
     { until:25, base:'#080709', tint:0.4, x:'-3%', z:1.03, form:'form-field', lit:0.22, h1:340, h2:20  },
-    { until:99, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300 }
+    /* 第五幕：全程纪实长卷 —— 暖金纪录片调子，自建镜头语言 */
+    { until:43, base:'#0B0A08', tint:0.55, x:'2%', z:1.04, form:'form-chronicle', lit:0.30, h1:36, h2:150 },
+    { until:44, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300 },
+    { until:99, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300, note:'end' }
   ];;
   function actOf(n) {
     // n 是 0-based；ACTS.until 是 1-based 页码
@@ -5465,9 +5977,9 @@ window.AEDQ = (function () {
        第 3 次（III→IV，暖→极暗）   DOLLY ZOOM 变焦：纵深受挤压再收束
      后退一律 ORBIT 环绕：绕 Y 轴从另一侧转回，与"往前走"区分开。
      同时配合不同的 data-trans（也是不同种类），镜头与背景换肤同步发生。 */
-  var SHOT_CLASS  = ['act-crane', 'act-whip', 'act-zoom'];
-  var SHOT_TRANS  = ['flip', 'orbit', 'tilt3d'];
-  var SWEEP_CLASSES = ['act-enter', 'act-crane', 'act-whip', 'act-zoom', 'act-orbit'];
+  var SHOT_CLASS  = ['act-crane', 'act-whip', 'act-zoom', 'act-sweep', 'act-rise'];
+  var SHOT_TRANS  = ['flip', 'orbit', 'tilt3d', 'pan', 'dive'];
+  var SWEEP_CLASSES = ['act-enter', 'act-crane', 'act-whip', 'act-zoom', 'act-orbit', 'act-sweep', 'act-rise'];
   var crossCount = 0;   // 跨幕累计次数，用于给每次大变化分配不同镜头种类
 
   var lastAct = -1;
@@ -5628,6 +6140,11 @@ window.AEDQ = (function () {
     pull:      { per: 14, ax: 2,  ay: 6,  az: .008, ar: .06 },
     tilt:      { per: 16, ax: 4,  ay: 8,  az: .004, ar: .16 },
     pan:       { per: 13, ax: 9,  ay: 2,  az: .005, ar: .10 },
+    zoom:      { per: 17, ax: 4,  ay: 4,  az: .010, ar: .09 },
+    rack:      { per: 15, ax: 3,  ay: 5,  az: .007, ar: .12 },
+    whip:      { per:  9, ax: 11, ay: 2,  az: .006, ar: .14 },
+    crane:     { per: 14, ax: 2,  ay: 9,  az: .005, ar: .11 },
+    match:     { per: 20, ax: 4,  ay: 3,  az: .006, ar: .07 },
     burst:     { per:  7, ax: 6,  ay: 4,  az: .012, ar: .22 },
     hold:      null
   };
@@ -5757,7 +6274,8 @@ window.AEDQ = (function () {
       8:'dissolve', 9:'match', 10:'dissolve', 11:'match',
       12:'none', 13:'dissolve',
       21:'match', 7:'match',
-      26:'none', 27:'none'
+      26:'pan', 30:'iris', 33:'wipe', 38:'push', 42:'match',
+      44:'none', 45:'none'
     };
     /* 语义映射优先于 shot 分支：章节页虽是 data-shot="burst"，
        但苹果的语言是"推开新的一章"（Push），不是每章都做 dive 爆发。
