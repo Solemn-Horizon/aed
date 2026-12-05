@@ -231,7 +231,9 @@ const rr = (a, b) => a + rnd() * (b - a);
 const pick = a => a[(rnd() * a.length) | 0];
 const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 /* 背景不必全分辨率：0.7 倍缓冲 + CSS 拉伸，肉眼几乎无差，填充率降 51% */
-let DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.85;
+/* 柔和光网不需要高分辨率：0.68 在 1600 宽下仍是 1088px，
+   肉眼分不出与 0.85 的区别，像素量却少 36%。 */
+let DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.68;
 const FONT = '"JetBrains Mono",Consolas,monospace';
 /* 背景渐变缓存：只在尺寸/环心变化时重建，避免每帧 new gradient */
 let bgGrad = null, bgGradW = 0, bgGradH = 0, bgGradCx = 0;
@@ -1631,11 +1633,18 @@ window.__bgStat = function () {
            avg: +(QC.sum / Math.max(1, QC.n)).toFixed(1) };
 };
 
-/*==BGQ==*/function frame(now) {
+/*==BGQ==*/
+/* 帧预算：这块画布只是缓慢漂移的背景，稳定 26fps 足够；
+   空出来的主线程时间直接还给了父页面的点击/悬停/转场。
+   用 requestAnimationFrame 累加时间戳，而不是 setTimeout —— 保持与刷新率同步、不掉帧序。 */
+const FRAME_BUDGET = 1000 / 26;
+let nextOk = 0;
+function frame(now) {
   if (QOFF) { last = now; requestAnimationFrame(frame); return; }   /* 冻结：保留最后一帧 */
+  if (now < nextOk) { requestAnimationFrame(frame); return; }       /* 预算未到，直接跳过这次绘制 */
   if (QLOW) {
     QSKIP_N++;
-    if (QSKIP_N & 1) { requestAnimationFrame(frame); return; }   /* 隔帧渲染 */
+    if (QSKIP_N & 1) { last = now; requestAnimationFrame(frame); return; }   /* 低档再隔帧 */
   }
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   const __t0 = performance.now();
@@ -1645,16 +1654,23 @@ window.__bgStat = function () {
     if (++QC.n >= 60) {
       const avg = QC.sum / 60;
       QC.n = 0; QC.sum = 0;
-      if (avg > 22 && QC.PG_STEP < 2) {
+      if (avg > 14 && QC.PG_STEP < 3) {
         QC.PG_STEP++;
         if (QC.PG_STEP === 1) {
           C.runnerCount = Math.min(C.runnerCount || 96, 56);
           C.bokeh = 0; C.atmos = 0; C.hazeCount = 0; C.flyerCount = 0;
           DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.72;
-        } else {
+        } else if (QC.PG_STEP === 2) {
           C.runnerCount = Math.min(C.runnerCount || 96, 24);
           C.rimDensity = Math.min(C.rimDensity || 1, 0.35);
           DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.5;
+        } else {
+          /* 最狠一档：只留极少量流光，分辨率再降 —— 背景依然是"活的"，
+             只是从"繁密神经网"退成"稀疏星尘"，在暗场里本来就看不出密度差别。 */
+          C.runnerCount = 8;
+          C.rimDensity = 0.18;
+          C.webBright = 0.55;
+          DPR = Math.min(window.devicePixelRatio || 1, 2) * 0.42;
         }
         try { resizeStage(); } catch (e) {}
       } else if (avg <= 15 || QC.PG_STEP >= 2) {
@@ -1664,6 +1680,7 @@ window.__bgStat = function () {
   }
   
   drawAdv(dt); drawDiff(); drawVal(); drawIdx(); agentsTick(dt);
+  nextOk = now + FRAME_BUDGET;
   requestAnimationFrame(frame);
 }
 let rzT, ready = false, started = false;
