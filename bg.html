@@ -364,8 +364,8 @@ const CALM = {
   tempo: 1.35,            /* 2.5 → 1.35：整体节奏慢下来，像呼吸而不是心跳 */
 
   /* —— 流动粒子：788 个 → 90 个。屏幕上同时几百个亮点在跑是最闹的 —— */
-  runnerCount: 90,
-  runnerBright: 0.42,
+  runnerCount: 170,
+  runnerBright: 0.55,
   runnerSpeed: 0.42,
 
   /* —— 彗星：9 发/次 → 2 发，拖尾出现频率降到 1/4 —— */
@@ -379,14 +379,14 @@ const CALM = {
   flareRate: 0.7, flareBright: 0.75,
 
   /* —— 光束 / 短划线：原来是画面的主要"亮度噪音" —— */
-  beamBright: 0.62, beamGlow: 0.55, beamLen: 0.9, beamWidth: 0.6, beamBounce: 1.0,
+  beamBright: 0.95, beamGlow: 0.95, beamLen: 1.0, beamWidth: 0.65, beamBounce: 1.0,
   dashBright: 0.45,
 
   /* —— 线网：亮度降下来，脉动幅度也收 —— */
-  webBright: 0.26, webPulseBase: 0.06, webPulseAmp: 0.26,
+  webBright: 0.70, webPulseBase: 0.12, webPulseAmp: 0.44,
 
   /* —— 环：棱线保留（视觉锚点），但刻度密度与亮度收一档 —— */
-  rimBright: 0.45, rimDensity: 0.55, ringWidth: 1.0,
+  rimBright: 1.00, rimDensity: 0.90, ringWidth: 1.0,
   dataFlicker: 0.55,
 
   /* —— 背景光学：不加额外的暗角、不加景深虚化，保持干净 —— */
@@ -637,7 +637,7 @@ function buildWeb() {
      降到 96 只保留"隐约的结构感"，让光环成为唯一视觉焦点。 */
   /* 线网：86 条 → 约 44 条。它只需要提供'隐约的神经骨架'，
      密度一高就从'骨架'变成'乱麻'。 */
-  const N = Math.min(30, Math.round(18 + (W * H) / 140000));
+  const N = Math.min(48, Math.round(28 + (W * H) / 400000));   /* 只作粒子的流动轨道 */
   for (let i = 0; i < N; i++) {
     const a1 = rnd() * TAU, a2 = a1 + rr(0.6, Math.PI * 1.4);
     const p0 = { x: Math.cos(a1) * R, y: Math.sin(a1) * R };
@@ -653,9 +653,59 @@ function buildWeb() {
     x.lineWidth = rr(0.4, 1.1);
     x.beginPath(); x.moveTo(p0.x, p0.y); x.quadraticCurveTo(c.x, c.y, p1.x, p1.y); x.stroke();
   }
-  /* 散点 / 小圆环 / 点链：全部删除。
-     它们在 1600px 宽的屏上就是一圈圈○——没有信息量，只是噪点。
-     环内只留线网本身，靠线的疏密表达结构。 */
+  /* ============================================================
+     神经网格（视觉主体）
+     ------------------------------------------------------------
+     只连"最近的 2 个邻居"，而不是随便拉一条长弦。
+     节点按 sqrt 分布往环缘偏 —— 像半个球面，中心疏、边缘密，
+     这样既有纵深，又不会在正中糊成一团。
+     ============================================================ */
+  const meshN = Math.max(70, Math.round(96 * Math.min(1.5, (W * H) / 900000)));
+  const mesh = [];
+  for (let i2 = 0; i2 < meshN; i2++) {
+    const a = rnd() * TAU;
+    /* 0.28 ~ 0.97R：靠近环缘更密 */
+    const rad = R * (0.28 + 0.69 * Math.pow(rnd(), 0.62));
+    mesh.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+  }
+
+  const MAXD = R * 0.30;
+  b.lineWidth = 0.55;
+  for (let i2 = 0; i2 < mesh.length; i2++) {
+    const p = mesh[i2];
+    /* 找最近的 2 个邻居 */
+    let b1 = -1, b2 = -1, d1 = 1e9, d2 = 1e9;
+    for (let j2 = 0; j2 < mesh.length; j2++) {
+      if (j2 === i2) continue;
+      const q = mesh[j2];
+      const dd = Math.hypot(p.x - q.x, p.y - q.y);
+      if (dd < d1) { d2 = d1; b2 = b1; d1 = dd; b1 = j2; }
+      else if (dd < d2) { d2 = dd; b2 = j2; }
+    }
+    [[b1, d1], [b2, d2]].forEach(([jj, dd]) => {
+      if (jj < 0 || dd > MAXD) return;
+      if (jj < i2) return;                       /* 每根线只画一次 */
+      const al = (0.10 + 0.34 * (1 - dd / MAXD)) * C.webBright;
+      b.strokeStyle = 'rgba(214,226,252,' + al.toFixed(3) + ')';
+      b.beginPath(); b.moveTo(p.x, p.y); b.lineTo(mesh[jj].x, mesh[jj].y); b.stroke();
+    });
+  }
+
+  /* 节点本身：柔光晕 + 实心核。
+     用实心点而不是空心圈 —— 空心圈像"检测框"，是之前被删掉的原因。 */
+  mesh.forEach(p => {
+    const r = 1.0 + 1.5 * rnd();
+    const g = b.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 5);
+    g.addColorStop(0, 'rgba(228,236,255,' + (0.26 * C.webBright).toFixed(3) + ')');
+    g.addColorStop(0.45, 'rgba(170,190,244,' + (0.09 * C.webBright).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(120,140,210,0)');
+    b.fillStyle = g;
+    b.beginPath(); b.arc(p.x, p.y, r * 5, 0, TAU); b.fill();
+
+    b.fillStyle = 'rgba(240,245,255,' + (0.50 + rnd() * 0.38).toFixed(3) + ')';
+    b.beginPath(); b.arc(p.x, p.y, r, 0, TAU); b.fill();
+  });
+
   all.forEach(c => c.x.restore());
   if (HAS_FILTER && C.webBlur > 0) {
     all.forEach((c, i) => {
@@ -1306,14 +1356,18 @@ function drawRing(dt) {
   arc(R, 1.5, 1); arc(R + RB + 3, 0.6, 0.6); arc(RO - RB - 3, 0.6, 0.55);
   S.globalCompositeOperation = 'lighter'; arc(RO, 3.5, 0.1); S.globalCompositeOperation = 'source-over';
   arc(RO, 1.3, 0.95);
-  /* 只保留最外一圈长刻度，且间距拉到 6°（约 60 根）：
-     它是"仪器感"的最低限度，再多就又变成碎线。 */
+  /* 刻度恢复"有信息量的稀疏度"：
+     外圈长刻度 2.5°，内棱短刻度 4°。
+     比最初的三圈 2900 根稀疏得多，但足够让环读起来是"有刻度的仪器"。 */
   S.beginPath();
-  tick(6 * Math.PI / 180, RO, (ca, sa, n) => {
-    const m = ((n % 4) + 4) % 4, L = m === 0 ? 7 : 3.5;
+  tick(2.5 * Math.PI / 180, RO, (ca, sa, n) => {
+    const m = ((n % 8) + 8) % 8, L = m === 0 ? 9 : m % 4 === 0 ? 5 : 2.5;
     S.moveTo(ca * (RO + 2), sa * (RO + 2)); S.lineTo(ca * (RO + 2 + L), sa * (RO + 2 + L));
   });
-  S.strokeStyle = 'rgba(230,233,240,.34)'; S.lineWidth = 0.6; S.stroke();
+  tick(4 * Math.PI / 180, R, (ca, sa) => {
+    S.moveTo(ca * (R - 2), sa * (R - 2)); S.lineTo(ca * (R - 5), sa * (R - 5));
+  });
+  S.strokeStyle = 'rgba(230,233,240,.42)'; S.lineWidth = 0.6; S.stroke();
   S.restore();
 }
 
