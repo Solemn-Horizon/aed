@@ -387,7 +387,7 @@ const CALM = {
 
   /* —— 环：棱线保留（视觉锚点），但刻度密度与亮度收一档 —— */
   rimBright: 1.00, rimDensity: 0.90, ringWidth: 1.0,
-  dataFlicker: 0.55,
+  dataFlicker: 0.85,
 
   /* —— 背景光学：不加额外的暗角、不加景深虚化，保持干净 —— */
   bokeh: 3, bokehBright: 0.5, atmos: 0.35, ringShadow: 0.55, vignette: 0.34,
@@ -1117,12 +1117,13 @@ function buildCards() {
      （角度约 -70°~+70°），左侧被标题遮挡的部分不生成。
      注意 while 循环必须保证 a 递增收敛，否则主线程会卡死。 */
   while (a < TAU - 0.03) {
-    /* 间隙从 14~26 拉到 46~84：微数据块数量减到约 1/3。
-       这些小块里是密集小字，是画面里最像"杂讯"的部分。 */
-    const hpx = rr(26, 54), da = hpx / mid, gap = rr(110, 190) / mid;
+    /* 微代码块：环的"信息质感"。
+       间隙 34~66（原来 14~26 太密、110~190 又太稀），
+       整圈约 12 块 —— 既能看出是一段段编号，又不会变成一片雪花。 */
+    const hpx = rr(30, 58), da = hpx / mid, gap = rr(34, 66) / mid;
     /* 归一化角度到 [-π, π]，判断是否在右侧可见弧段 */
     var na = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
-    if (Math.abs(na) < Math.PI * 0.20) {
+    if (Math.abs(na) < Math.PI * 0.42) {
       slots.push({ a: a + da / 2, da, hpx, c: null, flash: 0 });
     }
     a += da + gap;
