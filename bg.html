@@ -350,6 +350,52 @@ const BAKED_MINE = {tempo: 2.5, camera: 1, camZoom: 1, glow: 1.1, scan: 1, ringS
 if (BAKED_MINE) PRESETS.MINE = { ...BASE, ...BAKED_MINE };
 const C = { ...(PRESETS.MINE || PRESETS.B) };
 
+/* ============================================================
+   平静档（CALM）
+   ------------------------------------------------------------
+   原来的 BAKED_MINE 是"把所有特效都开到最大"的调参稿：
+   788 个流动粒子、9 发彗星、22 个雾团、5 层光带、密集微数据块。
+   单看每一项都好看，叠在一起就是"繁杂"。
+
+   背景的职责是让画面不死，不是展示信息量。
+   这里把每一项都压到"余光能感觉到、但不会抢主体"的程度。
+   ============================================================ */
+const CALM = {
+  tempo: 1.35,            /* 2.5 → 1.35：整体节奏慢下来，像呼吸而不是心跳 */
+
+  /* —— 流动粒子：788 个 → 90 个。屏幕上同时几百个亮点在跑是最闹的 —— */
+  runnerCount: 90,
+  runnerBright: 0.42,
+  runnerSpeed: 0.42,
+
+  /* —— 彗星：9 发/次 → 2 发，拖尾出现频率降到 1/4 —— */
+  cometPerBeat: 0.28, cometBurst: 1, cometTrickle: 0.10,
+  cometBright: 0.62, cometGlow: 0.45, cometWidth: 0.8,
+
+  /* —— 雾团 / 飞光 / 爆发 / 耀斑：全部大幅收敛 —— */
+  hazeCount: 5, hazeBright: 0.55,
+  flyerCount: 0, flyerBright: 0.6, flyerWidth: 0.7, flyerSpeed: 1.0,
+  burstRate: 0.7, burstSize: 1.1, burstBright: 0.85,
+  flareRate: 0.7, flareBright: 0.75,
+
+  /* —— 光束 / 短划线：原来是画面的主要"亮度噪音" —— */
+  beamBright: 0.62, beamGlow: 0.55, beamLen: 0.9, beamWidth: 0.6, beamBounce: 1.0,
+  dashBright: 0.45,
+
+  /* —— 线网：亮度降下来，脉动幅度也收 —— */
+  webBright: 0.26, webPulseBase: 0.06, webPulseAmp: 0.26,
+
+  /* —— 环：棱线保留（视觉锚点），但刻度密度与亮度收一档 —— */
+  rimBright: 0.45, rimDensity: 0.55, ringWidth: 1.0,
+  dataFlicker: 0.55,
+
+  /* —— 背景光学：不加额外的暗角、不加景深虚化，保持干净 —— */
+  bokeh: 3, bokehBright: 0.5, atmos: 0.35, ringShadow: 0.55, vignette: 0.34,
+  depthDim: 0.55, parallax: 0.35,
+};
+/* 注意：这里不要直接 assign —— initCfg() 在后面会把 PRESETS.MINE 整份写回 C。
+   真正的应用点在脚本末尾（见 applyCalmFinal）。 */
+
 /* ==================================================================
    性能降载（AED 背景专用）
    ------------------------------------------------------------------
@@ -549,72 +595,22 @@ function buildField() {
   const x = fieldC.getContext('2d');
   x.setTransform(d, 0, 0, d, 0, 0);
 
-  /* —— 第一层：大尺度柔光斑 ——
-     保证任何角落都有"光的存在"，不存在纯黑死区。
-     左上角给一个偏冷的弱光团，让那块不再是空的。 */
+  /* 只画柔光，不画节点与连线。
+     上一版在这里铺了一层"节点 + 连线"的稀疏网，本意是消除角落死黑，
+     但和环内的神经网叠成了两层网，画面反而更乱。
+     角落需要的只是"有一点光"，不是"第二张网"。 */
   const blobs = [
-    { x: W * 0.14, y: H * 0.16, r: Math.max(W, H) * 0.34, a: 0.050, c: '150,168,225' },
-    { x: W * 0.05, y: H * 0.58, r: Math.max(W, H) * 0.32, a: 0.052, c: '138,152,214' },
-    { x: W * 0.10, y: H * 0.90, r: Math.max(W, H) * 0.30, a: 0.048, c: '132,146,208' },
-    { x: W * 0.62, y: H * 0.10, r: Math.max(W, H) * 0.30, a: 0.038, c: '160,176,232' },
-    { x: W * 0.30, y: H * 0.90, r: Math.max(W, H) * 0.28, a: 0.034, c: '140,156,216' },
-    { x: W * 0.92, y: H * 0.72, r: Math.max(W, H) * 0.26, a: 0.030, c: '150,166,226' },
+    { x: W * 0.16, y: H * 0.18, r: Math.max(W, H) * 0.40, a: 0.042, c: '148,164,222' },
+    { x: W * 0.06, y: H * 0.62, r: Math.max(W, H) * 0.36, a: 0.038, c: '136,150,212' },
+    { x: W * 0.08, y: H * 0.92, r: Math.max(W, H) * 0.32, a: 0.034, c: '130,144,206' },
   ];
   blobs.forEach(b => {
     const g = x.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
     g.addColorStop(0, 'rgba(' + b.c + ',' + b.a + ')');
-    g.addColorStop(0.55, 'rgba(' + b.c + ',' + (b.a * 0.42).toFixed(4) + ')');
+    g.addColorStop(0.55, 'rgba(' + b.c + ',' + (b.a * 0.40).toFixed(4) + ')');
     g.addColorStop(1, 'rgba(' + b.c + ',0)');
     x.fillStyle = g;
     x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fill();
-  });
-
-  /* —— 第二层：节点 —— 网格抖动撒点，密度随距环心衰减 —— */
-  const STEP = Math.max(42, Math.min(W, H) / 19);
-  const nodes = [];
-  for (let gy = -STEP; gy <= H + STEP; gy += STEP) {
-    for (let gx = -STEP; gx <= W + STEP; gx += STEP) {
-      const px = gx + rr(-STEP * 0.40, STEP * 0.40);
-      const py = gy + rr(-STEP * 0.40, STEP * 0.40);
-      const dist = Math.hypot(px - cx, py - cy);
-      const falloff = Math.max(0.52, 1 - dist / (Math.max(W, H) * 0.95));
-      if (rnd() > 0.62 + 0.34 * falloff) continue;
-      nodes.push({
-        x: px, y: py, f: falloff,
-        r: rr(1.1, 2.0) + 1.5 * falloff,
-      });
-    }
-  }
-
-  /* —— 第三层：连线 —— 只连较近的邻居 —— */
-  const MAXL = STEP * 1.7;
-  x.lineCap = 'round';
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      const a = nodes[i], b = nodes[j];
-      const dd = Math.hypot(a.x - b.x, a.y - b.y);
-      if (dd > MAXL) continue;
-      const af = Math.min(a.f, b.f);
-      const al = (0.16 + 0.30 * af) * (1 - dd / MAXL);
-      if (al < 0.02) continue;
-      x.strokeStyle = 'rgba(188,200,242,' + al.toFixed(3) + ')';
-      x.lineWidth = 0.9 + 0.9 * af;
-      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
-    }
-  }
-
-  /* —— 第四层：节点本体 + 柔光晕 —— */
-  nodes.forEach(n => {
-    const al = 0.30 + 0.42 * n.f;
-    const halo = x.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 6.5);
-    halo.addColorStop(0, 'rgba(196,210,250,' + (al * 0.42).toFixed(3) + ')');
-    halo.addColorStop(0.45, 'rgba(150,172,236,' + (al * 0.14).toFixed(3) + ')');
-    halo.addColorStop(1, 'rgba(120,140,210,0)');
-    x.fillStyle = halo;
-    x.beginPath(); x.arc(n.x, n.y, n.r * 6.5, 0, TAU); x.fill();
-
-    x.fillStyle = 'rgba(222,230,255,' + al.toFixed(3) + ')';
-    x.beginPath(); x.arc(n.x, n.y, n.r, 0, TAU); x.fill();
   });
 }
 
@@ -639,7 +635,9 @@ function buildWeb() {
      性能也显著变好（这些是预渲染到离屏 canvas 的）。 */
   /* 网线数量：360 → 96。原值让整屏布满曲线，与光环争夺注意力；
      降到 96 只保留"隐约的结构感"，让光环成为唯一视觉焦点。 */
-  const N = Math.min(96, Math.round(52 + (W * H) / 42000));
+  /* 线网：86 条 → 约 44 条。它只需要提供'隐约的神经骨架'，
+     密度一高就从'骨架'变成'乱麻'。 */
+  const N = Math.min(30, Math.round(18 + (W * H) / 140000));
   for (let i = 0; i < N; i++) {
     const a1 = rnd() * TAU, a2 = a1 + rr(0.6, Math.PI * 1.4);
     const p0 = { x: Math.cos(a1) * R, y: Math.sin(a1) * R };
@@ -655,22 +653,9 @@ function buildWeb() {
     x.lineWidth = rr(0.4, 1.1);
     x.beginPath(); x.moveTo(p0.x, p0.y); x.quadraticCurveTo(c.x, c.y, p1.x, p1.y); x.stroke();
   }
-  // node markers
-  b.font = `6px ${FONT}`; b.textBaseline = 'middle';
-  for (let i = 0; i < 70; i++) {
-    const rr_ = Math.sqrt(rnd()) * R * 0.92, a = rnd() * TAU;
-    const px = Math.cos(a) * rr_, py = Math.sin(a) * rr_, s = rr(2, 4.5);
-    b.strokeStyle = `rgba(235,238,244,${rr(0.35, 0.8)})`; b.lineWidth = 0.8;
-    b.beginPath(); b.arc(px, py, s, 0, TAU); b.stroke();
-    if (rnd() < 0.4) { b.beginPath(); b.arc(px + s * 2.2, py, s * 0.8, 0, TAU); b.stroke(); }
-    if (rnd() < 0.35) { b.fillStyle = 'rgba(200,204,212,.5)'; b.fillText('n' + ((rnd() * 99) | 0), px + 7, py); }
-  }
-  // dotted chains of small rings (as in the original)
-  for (let k = 0; k < 3; k++) {
-    const rad = R * rr(0.45, 0.85), a0 = rr(0, TAU), cnt = 22 + (rnd() * 14 | 0);
-    b.strokeStyle = 'rgba(235,238,244,.55)'; b.lineWidth = 0.8;
-    for (let i = 0; i < cnt; i++) { const a = a0 + i * 0.022; b.beginPath(); b.arc(Math.cos(a) * rad, Math.sin(a) * rad, 2.2, 0, TAU); b.stroke(); }
-  }
+  /* 散点 / 小圆环 / 点链：全部删除。
+     它们在 1600px 宽的屏上就是一圈圈○——没有信息量，只是噪点。
+     环内只留线网本身，靠线的疏密表达结构。 */
   all.forEach(c => c.x.restore());
   if (HAS_FILTER && C.webBlur > 0) {
     all.forEach((c, i) => {
@@ -764,15 +749,17 @@ function makeStrandLayer(stepDeg, rotK, lumK, lw, lenK, solidK, cover, nMin, nMa
   return { step, rotK, lumK, lw, lenK, solidK, wedges: ws, off: rnd() * TAU, dyn };
 }
 function buildOuter() {
+  /* 光带从 5 层降到 2 层：
+     原来"远景 + 中景 + 主景 + 近景粗笔画 + 反弹波"五层叠在一起，
+     每层几十条弧线，合起来是"一团在转的乱线"。
+     现在只留 ①极淡远景（提供纵深）②主景（提供"边缘在流动"的感觉）。 */
   strandLayers = [
     //               step  rotK  lumK  lw    lenK  solidK cover nMin nMax brightP
-    makeStrandLayer(0.22, 0.45, 0.30, 0.55, 1.15, 0.9,  1.1,  20,  90, 0.2),   // far: faint, thin, slow
-    makeStrandLayer(0.16, 0.75, 0.58, 0.8,  1.05, 0.7,  0.9,  14,  70, 0.28),  // mid
-    makeStrandLayer(0.12, 1.0,  1.0,  1.0,  1.0,  0.5,  0.75, 12,  60, 0.32),  // main (dashes + tips)
-    makeStrandLayer(0.45, 1.0,  0.5,  1.8,  0.8,  0.6,  0.35, 4,   16, 0.3),   // near: few thick strokes
-    makeStrandLayer(0.12, 1.0,  0.85, 1.0,  1.0,  0.5,  0.55, 14,  70, 0.32, 'bounce'),  // v4 wave / rebound layer
+    makeStrandLayer(0.22, 0.45, 0.26, 0.55, 1.15, 0.9, 0.34, 14, 46, 0.18),  // 远景：极淡、细、慢
+    makeStrandLayer(0.13, 0.90, 0.70, 0.9,  1.00, 0.5, 0.26, 10, 34, 0.26),  // 主景：唯一的"流动感"
   ];
-  wedges = strandLayers[2].wedges.concat(strandLayers[4].wedges);
+  /* wedges 原本取第 3、第 5 层的扇形，现在层数变了，只取主景那层 */
+  wedges = strandLayers[1].wedges.slice();
   hazes = []; flares = [];
   GR = {};
   const mkG = (stops, r1) => { const g = S.createRadialGradient(cx, cy, RO, cx, cy, r1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; };
@@ -977,17 +964,17 @@ function drawOuterFar() {
     S.globalAlpha = Math.min(1, h.alpha * e * 0.05 * C.hazeBright); S.lineWidth = 2.2; S.stroke();
     S.globalAlpha = Math.min(1, h.alpha * e * 0.6 * C.hazeBright); S.lineWidth = 0.55; S.stroke();
   }
-  drawStrands(strandLayers[0], null);   // far strands
-  drawStrands(strandLayers[1], null);   // mid strands
+  drawStrands(strandLayers[0], null);   // 远景：极淡、细、慢
   drawFlyers(false);                    // single fly-outs live in the background
   S.globalAlpha = 1;
 }
 function drawOuterNear() {
   const r0 = RO + 3;
   const col = { dash: [], tip: [] };
-  drawStrands(strandLayers[2], col);
-  drawStrands(strandLayers[4], col);   // wave / rebound layer
-  drawStrands(strandLayers[3], null);   // near thick strokes
+  /* 光带只剩 2 层（远景 + 主景）。主景放在近景这里画，
+     是因为它的短划线/端点需要和 dash 收集器配合。
+     原来的第 3/4/5 层（近景粗笔画、反弹波）已删除。 */
+  drawStrands(strandLayers[1], col);
   S.strokeStyle = '#fff'; S.lineWidth = 1.05;
   for (const lv of [0.35, 0.65, 1]) {
     S.globalAlpha = Math.min(1, lv * C.dashBright); S.beginPath();
@@ -1080,10 +1067,12 @@ function buildCards() {
      （角度约 -70°~+70°），左侧被标题遮挡的部分不生成。
      注意 while 循环必须保证 a 递增收敛，否则主线程会卡死。 */
   while (a < TAU - 0.03) {
-    const hpx = rr(26, 54), da = hpx / mid, gap = rr(14, 26) / mid;
+    /* 间隙从 14~26 拉到 46~84：微数据块数量减到约 1/3。
+       这些小块里是密集小字，是画面里最像"杂讯"的部分。 */
+    const hpx = rr(26, 54), da = hpx / mid, gap = rr(110, 190) / mid;
     /* 归一化角度到 [-π, π]，判断是否在右侧可见弧段 */
     var na = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
-    if (Math.abs(na) < Math.PI * 0.42) {
+    if (Math.abs(na) < Math.PI * 0.20) {
       slots.push({ a: a + da / 2, da, hpx, c: null, flash: 0 });
     }
     a += da + gap;
@@ -1303,15 +1292,9 @@ function drawRing(dt) {
   };
   const RB = rimW();
   // inner + outer rim bands: dense white hairlines that give the edge its thickness
-  S.beginPath();
-  /* 刻度步长加大（0.14°→0.34°），减少细密发丝线带来的繁杂感 */
-  tick(0.34 / C.rimDensity * Math.PI / 180, RO, (ca, sa, n) => {
-    const m = ((n % 6) + 6) % 6;
-    const li = m === 0 ? RB : RB * (0.5 + 0.35 * hash(n));
-    const lo = m === 0 ? RB : RB * (0.5 + 0.35 * hash(n + 77));
-    S.moveTo(ca * (R + 1.5), sa * (R + 1.5)); S.lineTo(ca * (R + 1.5 + li), sa * (R + 1.5 + li));
-    S.moveTo(ca * (RO - 1.5), sa * (RO - 1.5)); S.lineTo(ca * (RO - 1.5 - lo), sa * (RO - 1.5 - lo));
-  });
+  /* 内外缘的发丝刻度整组去掉：
+     它们贴着标题、对比度最高，是全画面最抢眼的部分，
+     但对"这是一个环"的识别没有贡献 —— 只留下纯粹的棱线。 */
   S.globalCompositeOperation = 'lighter';
   S.strokeStyle = `rgba(232,235,242,${Math.min(1, 0.035 * C.rimBright * C.rimBright)})`; S.lineWidth = 1.2 + 2.4 * C.rimBright; S.stroke();   // glow grows with brightness
   S.strokeStyle = `rgba(232,235,242,${Math.min(1, 0.08 * C.rimBright)})`; S.lineWidth = 1.4; S.stroke();
@@ -1323,13 +1306,14 @@ function drawRing(dt) {
   arc(R, 1.5, 1); arc(R + RB + 3, 0.6, 0.6); arc(RO - RB - 3, 0.6, 0.55);
   S.globalCompositeOperation = 'lighter'; arc(RO, 3.5, 0.1); S.globalCompositeOperation = 'source-over';
   arc(RO, 1.3, 0.95);
+  /* 只保留最外一圈长刻度，且间距拉到 6°（约 60 根）：
+     它是"仪器感"的最低限度，再多就又变成碎线。 */
   S.beginPath();
-  tick(1 * Math.PI / 180, R, (ca, sa) => { S.moveTo(ca * (R - 2), sa * (R - 2)); S.lineTo(ca * (R - 5), sa * (R - 5)); });
-  tick(0.25 * Math.PI / 180, RO, (ca, sa, n) => {
-    const m = ((n % 20) + 20) % 20, L = m === 0 ? 9 : m % 5 === 0 ? 5 : 2.5;
+  tick(6 * Math.PI / 180, RO, (ca, sa, n) => {
+    const m = ((n % 4) + 4) % 4, L = m === 0 ? 7 : 3.5;
     S.moveTo(ca * (RO + 2), sa * (RO + 2)); S.lineTo(ca * (RO + 2 + L), sa * (RO + 2 + L));
   });
-  S.strokeStyle = 'rgba(230,233,240,.5)'; S.lineWidth = 0.6; S.stroke();
+  S.strokeStyle = 'rgba(230,233,240,.34)'; S.lineWidth = 0.6; S.stroke();
   S.restore();
 }
 
@@ -1958,6 +1942,30 @@ document.addEventListener('keydown', e => {
   for (const k in PRESETS[name]) setParam(k, src[k], true);
   if (location.hash === '#console') panel.classList.add('open');
   syncPanel();
+})();
+
+/* ============================================================
+   最终配置：必须在 initCfg() 之后应用
+   ------------------------------------------------------------
+   initCfg() 会把 PRESETS.MINE（满配调参稿）整份写回 C，
+   所以任何写在它之前的收敛都会被无声覆盖。
+   这里在其之后统一收敛，然后重建依赖这些参数的离屏资源。
+   ============================================================ */
+(function applyCalmFinal() {
+  Object.assign(C, CALM);
+
+  /* 性能项也一并在这里定稿（原来那个"降载块"同样被 initCfg 覆盖了） */
+  C.webBlur = 0; C.depthBlur = 0; C.vignette = 0;
+  C.ringSpeed = Math.min(C.ringSpeed || 3, 1.2);
+
+  /* 参数变了，离屏资源必须重建，否则还是旧的密度 */
+  try { rebuildQ.add('web'); rebuildQ.add('slots'); rebuildQ.add('resize'); } catch (e) {}
+  try {
+    if (typeof buildWeb === 'function') buildWeb();
+    if (typeof buildCards === 'function') buildCards();
+    if (typeof buildOuter === 'function') buildOuter();
+    if (typeof resizeStage === 'function') resizeStage();
+  } catch (e) { /* 首次加载时尺寸可能还没就绪，resizeAll 会再建一次 */ }
 })();
 
 /* =========================================================
