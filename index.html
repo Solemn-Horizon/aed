@@ -1151,6 +1151,15 @@ body .card:active{
 /* 键盘焦点同样只动 transform，保持与鼠标一致的观感 */
 .card:focus-visible{transition:transform .2s var(--ease) !important}
 
+
+/* ---- 背景去繁杂：代码雨减半并压暗 ----
+   8 行漂移小字在 1600 宽的屏上是散落文字碎片，
+   叠在环与网线之上，读起来像噪点。只留 4 行、透明度再降。 */
+.codecrain{opacity:.55;transition:opacity .6s var(--ease)}
+.codecrain .row:nth-child(n+5){display:none}
+.codecrain .row{color:rgba(150,160,205,.075)}
+.codecrain .row b{color:rgba(255,120,190,.16)}
+.codecrain .row i{color:rgba(95,224,210,.15)}
 </style>
 </head>
 <body>
