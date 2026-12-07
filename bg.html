@@ -1762,6 +1762,15 @@ let last = performance.now();
    若平均 > 26ms（即撑不到 ~38fps），降一档并重建资源。
    只降一次，避免抖动。 */
 const QC = { n: 0, sum: 0, done: false, PG_STEP: 0 };
+/* 后台冻结标志：轻薄本省电 */
+let HIDDEN = (typeof document !== 'undefined') && document.hidden;
+try {
+  document.addEventListener('visibilitychange', function () {
+    HIDDEN = document.hidden;
+    if (!HIDDEN) last = performance.now();     /* 回前台重置时间基准 */
+  });
+} catch (e) {}
+
 /*==BGQ==*/
 /* =========================================================
    转场降载档（由门户 postMessage 控制）
@@ -1797,6 +1806,9 @@ window.__bgStat = function () {
 const FRAME_BUDGET = 1000 / 26;
 let nextOk = 0;
 function frame(now) {
+  /* 后台标签页冻结：轻薄本靠电池时，隐藏的画布每帧仍在合成，纯耗电。
+     visibilitychange 会设置 HIDDEN；回到前台时 last 重置，避免 dt 突变。 */
+  if (typeof HIDDEN !== 'undefined' && HIDDEN) { last = now; requestAnimationFrame(frame); return; }
   if (QOFF) { last = now; requestAnimationFrame(frame); return; }   /* 冻结：保留最后一帧 */
   if (now < nextOk) { requestAnimationFrame(frame); return; }       /* 预算未到，直接跳过这次绘制 */
   if (QLOW) {
