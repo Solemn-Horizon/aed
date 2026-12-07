@@ -6493,6 +6493,9 @@ window.AEDQ = (function () {
 
   function driftTick(ts) {
     if (!driftEl) return;
+    /* 后台冻结：轻薄本靠电池时，隐藏的演示页继续写 transform 是纯耗电。
+       visible 事件在 startDrift 里统一平移时间基准。 */
+    if (document.hidden) { driftRaf = requestAnimationFrame(driftTick); return; }
     var shot = driftEl.getAttribute('data-shot') || 'push';
     var trk = TRACKS[shot];
     if (!trk) {
@@ -6527,6 +6530,15 @@ window.AEDQ = (function () {
       'scale(' + sm.dz.toFixed(5) + ') rotate(' + sm.dr.toFixed(3) + 'deg)';
     setVarQ(document.documentElement, '--lit-breathe', sm.lit.toFixed(4));
     driftRaf = requestAnimationFrame(driftTick);
+  }
+
+  /* 从后台回来：把漂移时间原点平移隐藏时长，镜头不会突然跳一大步。
+     只注册一次，避免每次翻页重复挂监听。 */
+  if (!window.__driftVisBound) {
+    window.__driftVisBound = true;
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && typeof driftT0 === 'number') driftT0 = performance.now();
+    });
   }
 
   function startDrift(n) {
