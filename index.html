@@ -384,6 +384,15 @@ body.in-demo.bg-off #bg,body.in-demo.bg-off #bgMask{
 }
 body.in-demo.bg-off #bg,body.in-demo.bg-off #bgMask{visibility:hidden}
 body.in-demo.bg-off #bg{transition:opacity .35s var(--ease),visibility 0s .35s !important}
+/* 演示态：父页的装饰动画全部暂停 —— 上一段只是 opacity:0（仍逐帧合成），
+   实测这些动画会让父页 rAF 从 56fps 掉到 25fps。暂停即可，不改可见性。 */
+body.in-demo #glassLight i,
+body.in-demo #liquidAmbient i,
+body.in-demo .codecrain .row,
+body.in-demo .dust i,
+body.in-demo .ribbon svg,
+body.in-demo .hud *,
+body.in-demo #mapSvg *,\nbody.in-demo #scenes *{animation-play-state:paused !important}
 body.in-demo #demoFrame{z-index:8}
 body.in-demo #demoExit{z-index:10;right:clamp(18px,2.6vw,40px);
   top:clamp(18px,2.6vh,34px)}
@@ -1496,6 +1505,11 @@ function setScene(name){
     var pk=scenes['demoPick'];
     if(pk){ pk.classList.remove('leaving'); if(name==='demoPick') pk.classList.add('on'); }
     document.body.classList.remove('bg-off');   /* 先恢复背景层，再淡出 iframe */
+    /* 退出演示：把画布引擎唤醒（单文件里这就是门户自己的底图） */
+    try {
+      var bfx = document.getElementById('bg');
+      if (bfx && bfx.contentWindow) bfx.contentWindow.postMessage({type:'bg-quality', level:'high'}, '*');
+    } catch (err) {}
     demoFrame.classList.remove('on');           /* 自带 .9s 淡出 */
     demoExit.classList.remove('on');
     demoExit.style.opacity='0'; demoExit.style.pointerEvents='none';
@@ -1543,6 +1557,11 @@ function setScene(name){
     },640);
     clearTimeout(bgOffTimer);
     bgOffTimer = setTimeout(function(){ document.body.classList.add('bg-off'); }, 900);
+    /* 演示是主角：从进入这一刻起就冻结背景画布的 rAF 重绘（visibility:hidden 拦不住 rAF） */
+    try {
+      var bfe = document.getElementById('bg');
+      if (bfe && bfe.contentWindow) bfe.contentWindow.postMessage({type:'bg-quality', level:'off'}, '*');
+    } catch (err) {}
     /* iframe 已完全不透明后，再把底下那张选择页收走（此时它在底下，看不见跳变） */
     clearTimeout(pickHideTimer);
     pickHideTimer = setTimeout(function(){
@@ -1847,7 +1866,11 @@ document.addEventListener('keydown',function(e){
 
     /* 降载窗口覆盖整个转场（1.3s）+ 一点余量，之后再恢复满帧 */
     bgQuality('off');   /* 冻结背景画布：转场期间画布成本≈0 */
-    bgqTimer=setTimeout(function(){ bgQuality('high'); },1500);
+    bgqTimer=setTimeout(function(){
+      /* 已进入演示：背景保持冻结（由 setScene 负责恢复），不再被这次点击的定时器唤醒 */
+      if (document.body.classList.contains('in-demo')) return;
+      bgQuality('high');
+    },1500);
 
     window.__camDiag.hooked = true;
     window.__camDiag.last = {kind:kind, x:+pt.x.toFixed(1), y:+pt.y.toFixed(1)};
