@@ -2003,7 +2003,7 @@ body::after{content:none !important}
 #xray .cell .v{font-family:var(--font-num);font-size:22px;font-weight:700;
   font-variant-numeric:tabular-nums}
 #xray .cell .d{font-size:11px;color:var(--text-secondary);margin-top:5px}
-/* 非线性导航：45 页缩略索引，点任意一页直达 */
+/* 非线性导航：46 页缩略索引，点任意一页直达 */
 #xray .nav{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;margin-top:26px}
 #xray .nav button{
   aspect-ratio:1;border:1px solid rgba(255,255,255,.09);border-radius:var(--r-xs);
@@ -3453,17 +3453,26 @@ html.lite [data-build]{animation:none !important}
 
 /* P3 · 图片：非首屏图延迟解码（属性补在 JS 里，见脚本补丁） */
 
-/* ---------- 按机型的装饰层策略（Adaptive Quality） ---------- */
+/* ---------- 按机型的装饰层策略（Adaptive Quality） ----------
+   实测（1366×768 软件渲染）：
+     · 极光层的 60px 全屏 blur 是头号成本，关掉后 13fps → 40fps；
+     · low 再把极光整层 / 心电丝带 / 网格场 / 光斑层关掉 → ~57fps。
+   所以 mid 只去 blur 并停播，保留极光的颜色与位置；low 才整层关闭。 */
 html[data-quality="mid"] .dust,
-html[data-quality="mid"] .ribbon{display:none !important}
+html[data-quality="mid"] .ribbon,
+html[data-quality="mid"] .codecrain{display:none !important}
+html[data-quality="mid"] .aurora i{filter:none !important;animation:none !important}
+html[data-quality="mid"] .ecg-ribbon{display:none !important}
+html[data-quality="mid"] #stage::after{display:none !important}
 html[data-quality="low"] .codecrain,
 html[data-quality="low"] .dust,
 html[data-quality="low"] .ribbon,
-html[data-quality="low"] .aurora i{display:none !important}
-/* 低档：光斑静止，去掉常驻 rAF 的视觉需求 */
-html[data-quality="low"] .aurora i{animation:none !important;opacity:.14 !important}
-/* 中档：极光静止但仍可见（保命的保底渐变仍在） */
-html[data-quality="mid"] .aurora i{animation-duration:30s}
+html[data-quality="low"] .aurora,
+html[data-quality="low"] .ecg-ribbon,
+html[data-quality="low"] #scene,
+html[data-quality="low"] #stage::before,
+html[data-quality="low"] #stage::after,
+html[data-quality="low"] .ecg{display:none !important}
 
 /* ==================================================================
    生命力美学层 · Vitality (deck)
@@ -4485,7 +4494,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 /* ============================================================
    36. grand —— 超大角度长镜头（全片唯一的换气口）
    ------------------------------------------------------------
-   放在第 23 页（45 页正中 / 第 06 章起点）。
+   放在第 23 页（46 页正中 / 第 06 章起点）。
    现有转场最大是 orbit 的 ±38°、1.05s；这一支是 ±96°、2.6s，
    角度 2.5 倍、时长 2.5 倍 —— 观众会明确感到"翻过去了一章"。
 
@@ -4564,6 +4573,27 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   }
   #stage[data-trans="grand"] .slide.prev{ opacity:0; transition:opacity .5s linear }
   #grandSheen{ display:none }
+}
+
+/* ---------- 总体总结：三句话收束 ---------- */
+.sum-rows{display:flex;flex-direction:column;margin-top:4.2vh}
+.sum-row{
+  display:flex;align-items:baseline;gap:clamp(16px,2.6vw,48px);
+  padding:clamp(10px,1.5vh,20px) 0;border-top:1px solid rgba(255,255,255,.10);
+}
+.sum-row:last-child{border-bottom:1px solid rgba(255,255,255,.10)}
+.sum-row .sn{
+  font-family:var(--font-num);font-size:clamp(11px,1.05vw,16px);
+  letter-spacing:.14em;color:#9E9584;font-weight:700;min-width:2.2em;
+}
+.sum-row .sb{flex:1}
+.sum-row .slead{
+  font-size:clamp(22px,2.9vw,48px);font-weight:700;line-height:1.18;
+  letter-spacing:-.01em;color:#F7F3EA;
+}
+.sum-row .snote{
+  margin-top:clamp(4px,.8vh,10px);font-size:clamp(13px,1.3vw,19px);
+  line-height:1.55;color:#CFC8B9;
 }
 </style>
 </head>
@@ -5549,7 +5579,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
     <p class="kicker" data-anim="1">三个月 · 成果全景</p>
     <h2 class="h2 grad" data-anim="2">我们留下了这些</h2>
     <div class="chron-grid4" data-anim="4">
-      <div><b>45<i>页</i></b><span>本次汇报</span></div>
+      <div><b>46<i>页</i></b><span>本次汇报</span></div>
       <div><b>133<i>份</i></b><span>有效问卷</span></div>
       <div><b>4<i>份</i></b><span>活动样表</span></div>
       <div><b>7<i>份</i></b><span>个人得分表</span></div>
@@ -5601,8 +5631,42 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   </section>
 
 
+  <!-- ====== 总体总结 ====== -->
+  <section class="slide chron-slide sum-slide" data-chapter="10 / 总体总结" data-speaker="孙子涵"
+           data-shot="hold"
+           data-notes="最后只讲三句话。&#10;每说完一句停一秒 —— 让这句话自己落下去。&#10;讲完底部那行再翻页。">
+    <p class="kicker" data-anim="1">总体总结 · 这一学期</p>
+    <h2 class="h2 grad" data-anim="2">这一学期，我们只带走三句话</h2>
+    <div class="sum-rows">
+      <div class="sum-row" data-anim="4">
+        <span class="sn">01</span>
+        <div class="sb">
+          <p class="slead">配了，不等于能找到。</p>
+          <p class="snote">京华城只拍到 1 台；东关街 2019 年就配了，六年了，还是没人知道它在哪。</p>
+        </div>
+      </div>
+      <div class="sum-row" data-anim="5">
+        <span class="sn">02</span>
+        <div class="sb">
+          <p class="slead">会了，不等于敢用。</p>
+          <p class="snote">133 份问卷里，74.43% 担心承担责任，只有 19.55% 敢独立操作。</p>
+        </div>
+      </div>
+      <div class="sum-row" data-anim="6">
+        <span class="sn">03</span>
+        <div class="sb">
+          <p class="slead">敢用，是练出来的。</p>
+          <p class="snote">所以我们走进江海学院，在假人身上，真的按完了完整一轮。</p>
+        </div>
+      </div>
+    </div>
+    <p class="sub dim" data-anim="7" style="margin-top:4.4vh">
+      三个月，133 份问卷、四个地方、一场培训 —— 换来这三句话。
+    </p>
+  </section>
+
   <!-- ====== 24 收束 ====== -->
-  <section class="slide" data-chapter="10 / 回到那 4 分钟" data-speaker="孙子涵"
+  <section class="slide" data-chapter="11 / 回到那 4 分钟" data-speaker="孙子涵"
            data-notes="情绪落点，语速放慢。&#10;最后一句说完停两秒，再进入致谢。">
     <h2 class="hero" data-anim="zoom" style="font-size:clamp(38px,7vw,118px)">
       设备配得再多<br>也得有人敢按下去
@@ -5614,7 +5678,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
   </section>
 
   <!-- ====== 25 致谢 ====== -->
-  <section class="slide" data-chapter="11 / 致谢" data-speaker="全体"
+  <section class="slide" data-chapter="12 / 致谢" data-speaker="全体"
            data-notes="谢谢大家。（修正了原来的英文语法错误）&#10;如果老师同学有问题，我们带了访谈原文、问卷原始数据和现场照片，可以现场展示。">
     <h2 class="hero hero-solid" data-anim="zoom" style="font-size:clamp(32px,5.6vw,96px)">
       Thank you for<br>joining us
@@ -5636,7 +5700,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 </main>
 
 <div id="speaker">讲者 <span id="speakerName"><b>—</b></span></div>
-<div id="pager"><span id="pagerNum"><b>01</b></span> / <span id="pagerTotal">45</span></div>
+<div id="pager"><span id="pagerNum"><b>01</b></span> / <span id="pagerTotal">46</span></div>
 <div id="tools">
   <button id="btnNotes" type="button">讲稿 N</button>
   <button id="btnAuto" type="button">自动播放 A</button>
@@ -5646,7 +5710,7 @@ button, a, [role="button"], input, select { touch-action: manipulation; }
 
 <!-- ============ 网页独有的能力层（默认完全隐形，按 ? 唤出）============
      PPT 做不到的是"可交互"：数据能悬停查询、时间能真实流动、
-     45 页能非线性直达。全部收在这里，页面本身不增加任何可见控件。 -->
+     46 页能非线性直达。全部收在这里，页面本身不增加任何可见控件。 -->
 <div id="xray" aria-hidden="true">
   <div class="panel">
     <button class="close" id="xrayClose" type="button">关闭 ESC</button>
@@ -5704,24 +5768,27 @@ window.AEDQ = (function () {
   }
   apply(tier);
 
-  /* 帧率看门狗：只在前 150 帧采样一次，避免长期占用 */
-  var n = 0, sum = 0, last = 0, cooldown = false;
+  /* 帧率看门狗（改为持续采样）：
+     · 分窗口统计平均帧间隔 —— 慢就逐级降档 high→mid→low；
+     · 隐藏标签页不采样，避免浏览器节流造成的假数据；
+     · 只降不升：降档说明这台机器撑不住，不在临界帧率来回抖。 */
+  var last = 0, frames = 0, sum = 0;
   function sample(ts) {
-    if (tier === 'low' || cooldown) return;
+    if (tier === 'low') return;
+    if (document.hidden) { last = 0; sum = 0; frames = 0; requestAnimationFrame(sample); return; }
     if (last) {
       var dt = ts - last;
-      /* 只统计 8–80ms 的帧，忽略切后台/断点造成的大间隔 */
-      if (dt > 8 && dt < 80) { sum += dt; n++; }
+      if (dt > 4 && dt < 400) { sum += dt; frames++; }
     }
     last = ts;
-    if (n >= 60) {                       /* 60 帧内就决策，弱机更快降载 */
-      var avg = sum / n;
-      if (avg > 20 && tier === 'high') { apply('mid'); cooldown = true; }
-      else if (avg > 25 && tier === 'mid') { apply('low'); cooldown = true; }
-      /* 采样结束，不再循环 */
-    } else {
-      requestAnimationFrame(sample);
+    if (frames >= 45) {
+      var avg = sum / frames;
+      sum = 0; frames = 0;
+      if (avg > 20 && tier === 'high') apply('mid');
+      else if (avg > 25 && tier === 'mid') apply('low');
+      if (tier === 'low') return;
     }
+    requestAnimationFrame(sample);
   }
   requestAnimationFrame(sample);
 
@@ -6302,8 +6369,8 @@ window.AEDQ = (function () {
     { until:13, base:'#F2F2F5', tint:0.1, x:'2%',  z:1.06, form:'form-card',  lit:0.06, h1:290, h2:330 },
     { until:25, base:'#080709', tint:0.4, x:'-3%', z:1.03, form:'form-field', lit:0.22, h1:340, h2:20  },
     /* 第五幕：全程纪实长卷 —— 暖金纪录片调子，自建镜头语言 */
-    { until:43, base:'#0B0A08', tint:0.55, x:'2%', z:1.04, form:'form-chronicle', lit:0.30, h1:36, h2:150 },
-    { until:44, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300 },
+    { until:44, base:'#0B0A08', tint:0.55, x:'2%', z:1.04, form:'form-chronicle', lit:0.30, h1:36, h2:150 },
+    { until:45, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300 },
     { until:99, base:'#030306', tint:0.2, x:'0%',  z:1.00, form:'form-still', lit:0.10, h1:280, h2:300, note:'end' }
   ];;
   function actOf(n) {
@@ -6638,7 +6705,7 @@ window.AEDQ = (function () {
       23:'grand',   /* 全片正中：超大角度长镜头，唯一一次 */
       21:'match', 7:'match',
       26:'pan', 27:'match', 31:'iris', 34:'wipe', 37:'push', 41:'match',
-      44:'none', 45:'none'
+      45:'none', 46:'none'
     };
     /* 语义映射优先于 shot 分支：章节页虽是 data-shot="burst"，
        但苹果的语言是"推开新的一章"（Push），不是每章都做 dive 爆发。
